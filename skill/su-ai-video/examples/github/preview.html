@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>把 GitHub 当成免费软件库来用</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* 讲解类横屏视频引擎（HTML + GSAP）。数据由 scripts/build.py 注入，不要手改本文件里的镜头。
+   风格包「清爽白蓝」：改风格只改下面 .stage 里的变量和 .bg-* 五种背景。 */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#0f1218);--ink:light-dark(#18202e,#e8ecf3);--mut:light-dark(#5f6b80,#9aa5b8);--line:light-dark(#d6dce8,#2c3340);--card:light-dark(#ffffff,#1a1f29);--or:#2f6bff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans SC',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px) 48px}
+h1{font-size:clamp(22px,3.2vw,34px);line-height:1.15;margin:0 0 6px;font-weight:900;text-wrap:balance}
+.note{color:var(--mut);margin:0 0 16px;font-size:15px}
+/* ===== 风格包变量 ===== */
+.stage{--acc:#2f6bff;--hi:#ffd23f;--sink:#18202e;--smut:#6b7690;--card2:#ffffff;--soft2:#f6f8fd;
+  position:relative;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;background:#fff;color:var(--sink);border-radius:14px;box-shadow:0 10px 40px #1b2a4a22}
+.stage:fullscreen{border-radius:0;width:min(100vw,177.78vh);height:auto;margin:auto}
+.bg-white{background:#fff radial-gradient(#dfe6f3 1px,transparent 1.3px) 0 0/2.4cqw 2.4cqw}
+.bg-tint{background:#f2f6ff radial-gradient(#d3ddf3 1px,transparent 1.3px) 0 0/2.4cqw 2.4cqw}
+.bg-warm{background:#fff8e6 radial-gradient(#efdfb2 1px,transparent 1.3px) 0 0/2.4cqw 2.4cqw}
+.bg-blue{background:var(--acc)}
+.bg-navy{background:#18202e radial-gradient(#2b3650 1px,transparent 1.3px) 0 0/2.4cqw 2.4cqw}
+/* ===== 通用 ===== */
+.scene{position:absolute;inset:0}
+.dk{color:#fff}
+.dk .big .kw,.dk .big.acc>div:last-child,.dk .card .kw,.dk .cta .kw,.dk .stat .num,.dk .bxl .kw{color:var(--hi)}
+.dk .big .sm,.dk .stat .lab{color:#aab6d3}
+.dk .cta .btn{background:var(--hi);color:var(--sink)}
+.dk svg line{stroke:#3a4660}.dk .chart svg text{fill:#aab6d3}.dk .chart svg .t1{fill:#fff}.dk svg .curve{stroke:#5b8cff}
+.cam{position:absolute;inset:7.5cqw 6cqw 10cqw;display:flex;align-items:center;justify-content:center}
+.chap{position:absolute;top:2.2cqw;left:3cqw;display:flex;gap:.6cqw;z-index:5}
+.chap span{font-size:1.1cqw;padding:.35cqw 1cqw;border-radius:9cqw;background:#eef2fb;color:var(--smut);font-weight:700;transition:background .3s,color .3s}
+.chap span.on{background:var(--acc);color:#fff}
+.sub{position:absolute;left:50%;bottom:3cqw;transform:translateX(-50%);background:var(--sink);color:#fff;font-size:2.15cqw;font-weight:700;padding:.55cqw 1.7cqw;border-radius:.8cqw;white-space:nowrap;z-index:6;box-shadow:0 0 0 .15cqw #ffffff26}
+.sub:empty{display:none}
+.sub .kw{color:var(--hi)}
+.kw{display:inline-block}
+.shadow{box-shadow:0 .5cqw 1.8cqw #1b2a4a1f}
+.ph{position:relative;border:.22cqw dashed #b9c4da;border-radius:1.2cqw;background:repeating-linear-gradient(135deg,#f3f6fc 0 1.2cqw,#eaf0fa 1.2cqw 2.4cqw);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2cqw;gap:.8cqw;color:#5b6680;width:100%;height:100%}
+.ph-tag{font-size:1.1cqw;font-weight:700;background:#fff;border-radius:9cqw;padding:.25cqw .9cqw;color:var(--acc)}
+.ph-t{font-size:1.9cqw;font-weight:700;line-height:1.35}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:1cqw}
+.wipe{position:absolute;inset:0;background:var(--acc);z-index:8;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:6.5cqw;text-align:center;line-height:1.1}
+.wipe small{display:block;font-size:2cqw;opacity:.85;letter-spacing:.2em;margin-bottom:.8cqw}
+/* ===== 镜头类型 ===== */
+.big{text-align:center;font-weight:900;font-size:7.4cqw;line-height:1.15;letter-spacing:.02em}
+.big .kw,.big.acc>div:last-child{color:var(--acc)}
+.big .sm{font-size:2.8cqw;color:var(--smut);font-weight:700;letter-spacing:.12em;margin:.6cqw 0}
+.fill{position:relative;width:100%;height:100%}
+.cap{position:absolute;left:1.6cqw;top:1.6cqw;background:var(--acc);color:#fff;font-weight:900;font-size:1.6cqw;padding:.3cqw 1cqw;border-radius:.6cqw;z-index:1}
+.stat{text-align:center}
+.stat .lab{font-size:2.2cqw;color:var(--smut);font-weight:700}
+.stat .num{font-size:11cqw;font-weight:900;color:var(--acc);line-height:1.1}
+.src{font-size:1.1cqw;color:#8a93a8}
+.src.abs{position:absolute;left:0;right:0;bottom:-2.6cqw;text-align:center}
+.ui{width:84%;height:100%}
+.ui .ph{padding:4.4cqw 2.4cqw 2cqw;justify-content:flex-start;align-items:flex-start;text-align:left}
+.ui .ph-t{max-width:45%}
+.ui .bar{position:absolute;top:0;left:0;right:0;height:3cqw;border-bottom:.15cqw solid #d5ddeb;background:#f9fbff;border-radius:1.1cqw 1.1cqw 0 0;display:flex;align-items:center;gap:.5cqw;padding-left:1.2cqw}
+.ui .bar i{width:.8cqw;height:.8cqw;border-radius:50%;background:#c9d3e6}
+.zb{position:absolute;left:52%;top:52%;width:34%;height:30%;border:.35cqw solid var(--acc);border-radius:.8cqw;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:2.3cqw;color:var(--acc)}
+.host{display:grid;grid-template-columns:30% 1fr;gap:4cqw;width:100%;height:100%;align-items:center}
+.host>div:first-child{height:100%}
+.card,.cta .q{font-size:5.2cqw;font-weight:900;line-height:1.2}
+.card .kw,.cta .kw{color:var(--acc)}
+.split{position:relative;display:grid;grid-template-columns:1fr auto 1fr;gap:2.5cqw;width:100%;height:100%}
+.side{background:var(--soft2);color:var(--sink);border-radius:1.4cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;padding:1.6cqw;box-shadow:0 .4cqw 1.6cqw #1b2a4a14}
+.side .l{font-size:2.1cqw;color:var(--smut);font-weight:700}
+.side .v{font-size:4.6cqw;font-weight:900}
+.side.r .v{color:var(--acc)}
+.side .v.neg{color:#ff4d4f}
+.side .ph{flex:1}
+.vs{align-self:center;font-weight:900;font-size:2.2cqw;background:var(--sink);color:#fff;border-radius:50%;width:5.4cqw;height:5.4cqw;display:flex;align-items:center;justify-content:center}
+.meme{width:30cqw;height:30cqw}
+.years{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2cqw;width:100%}
+.yr .ph{height:24cqw}
+.yr b{display:block;text-align:center;font-size:3.4cqw;font-weight:900;margin-top:.8cqw}
+.yr.now .ph{border-color:var(--acc);border-style:solid}
+.yr.now b{color:var(--acc)}
+.chart{position:relative;width:100%;height:100%}
+.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cta{text-align:center}
+.cta .btn{display:inline-block;margin-top:2.4cqw;background:var(--acc);color:#fff;font-weight:900;font-size:3cqw;padding:1cqw 3cqw;border-radius:9cqw}
+.figw{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.figi{position:relative;height:100%;max-width:100%;transform-origin:0 0}
+.figi svg,.figi img{display:block;width:100%;height:100%;font-family:'Noto Sans SC',system-ui,sans-serif;filter:drop-shadow(0 .5cqw 1.6cqw #1b2a4a26)}
+.figi .hzl{position:absolute;inset:0;width:100%;height:100%;filter:none}
+.cv{width:100%;display:flex;flex-direction:column;align-items:center;gap:2cqw}
+.cvr{display:grid;grid-template-columns:repeat(3,21cqw);gap:5cqw;text-align:center}
+.app{background:#fff;color:var(--sink);border-radius:1.4cqw;padding:1.6cqw;display:flex;flex-direction:column;align-items:center;gap:.9cqw}
+.app i,.tile i{display:block;width:5.6cqw;height:5.6cqw;border-radius:1.4cqw}
+.app b{font-size:1.8cqw}
+.app span{font-size:1.4cqw;background:var(--acc);color:#fff;border-radius:9cqw;padding:.25cqw 1.4cqw;font-weight:700}
+.arr{font-size:3.4cqw;font-weight:900;color:var(--hi);line-height:1}
+.pill{font-size:4.4cqw;font-weight:900;background:var(--hi);color:var(--sink);border-radius:9cqw;padding:.6cqw 4cqw}
+.bx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6cqw;width:100%}
+.rc{background:#fff;border:.15cqw solid #d5ddeb;border-radius:1cqw;padding:1.3cqw;display:flex;gap:1cqw;align-items:center;font-size:1.5cqw;font-weight:700;color:#0969da;white-space:nowrap;overflow:hidden}
+.rc i{width:2.2cqw;height:2.6cqw;border:.25cqw solid #8a93a8;border-radius:.4cqw;flex:none}
+.bxl{grid-column:1/-1;text-align:center;font-size:3.8cqw;font-weight:900;margin-top:1.4cqw}
+.bxl .kw{color:var(--acc)}
+.bxl small{font-size:.55em;color:var(--smut)}
+.cm{display:grid;grid-template-columns:34% 1fr;gap:4cqw;width:100%;align-items:center}
+.tl{position:relative;padding-left:3.4cqw;display:flex;flex-direction:column;gap:2cqw}
+.tl::before{content:'';position:absolute;left:1cqw;top:1cqw;bottom:1cqw;width:.3cqw;background:#c9d3e6}
+.tl div{position:relative;font-size:1.5cqw;color:var(--smut)}
+.tl div::before{content:'';position:absolute;left:-3cqw;top:.4cqw;width:1.4cqw;height:1.4cqw;border-radius:50%;background:var(--acc);border:.3cqw solid #f2f6ff}
+.tl b{color:var(--sink);display:block;font-size:1.8cqw}
+.dk .tl b{color:#fff}
+.cc{background:#fff;color:var(--sink);border-radius:1.6cqw;padding:2.6cqw 2.8cqw 2cqw;position:relative}
+.cc .tag{position:absolute;top:-2.2cqw;right:2cqw;background:var(--hi);color:var(--sink);font-weight:900;font-size:2.3cqw;padding:.5cqw 1.6cqw;border-radius:9cqw}
+.cr{display:flex;gap:2cqw;padding:1.2cqw 0;border-bottom:.15cqw solid #e6ebf4;font-size:2.3cqw;align-items:baseline}
+.cr:last-child{border:0}
+.cr span{color:var(--smut);width:11cqw;flex:none;font-size:1.9cqw}
+.cr b{font-weight:900}
+.ps{display:grid;grid-template-columns:22cqw 1fr 24cqw;align-items:center;width:100%;gap:2cqw}
+.lap{display:flex;flex-direction:column;align-items:center;gap:1cqw}
+.scr{width:18cqw;height:11cqw;background:var(--sink);border-radius:1cqw;border:.6cqw solid #2a3448;display:flex;align-items:center;justify-content:center;color:#7ee787;font-family:ui-monospace,Menlo,monospace;font-size:1.5cqw}
+.base{width:22cqw;height:1.2cqw;background:#c9d3e6;border-radius:0 0 1cqw 1cqw;margin-top:-1cqw}
+.cap2{font-size:1.8cqw;font-weight:700;color:#5b6680}
+.trk{position:relative;height:12cqw}
+.trk .ln{position:absolute;left:0;right:0;top:50%;border-top:.4cqw dashed #9fb3da}
+.trk .lb2{position:absolute;left:0;right:0;top:0;text-align:center;font-size:2.6cqw;font-weight:900;color:var(--acc)}
+.pk{position:absolute;top:calc(50% - 2cqw);left:0;background:var(--acc);color:#fff;font-weight:900;font-size:1.7cqw;padding:.6cqw 1.4cqw;border-radius:.8cqw;white-space:nowrap}
+.cloud{background:#fff;color:var(--sink);border-radius:3cqw;padding:2.2cqw;text-align:center}
+.cloud b{font-size:3.6cqw;font-weight:900;display:block}
+.cloud em{font-style:normal;background:#e6f0ff;color:var(--acc);font-weight:700;font-size:1.6cqw;padding:.3cqw 1.2cqw;border-radius:9cqw;display:inline-block}
+.users{display:flex;gap:1cqw;justify-content:center;align-items:center;margin-top:1.4cqw;font-size:1.6cqw;color:#5b6680}
+.users i{width:3.4cqw;height:3.4cqw;border-radius:50%;background:#bcd3f5;display:block}
+.st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2cqw;width:100%}
+.tile{position:relative;background:#fff;color:var(--sink);border-radius:1.6cqw;padding:1.6cqw;display:flex;flex-direction:column;align-items:center;gap:.9cqw}
+.tile b{font-size:1.7cqw}
+.free{position:absolute;top:-1.2cqw;right:-1cqw;background:var(--hi);color:var(--sink);font-weight:900;font-size:1.5cqw;padding:.3cqw 1.1cqw;border-radius:9cqw}
+.ty{display:flex;flex-direction:column;align-items:center;width:100%}
+.ub{width:82%;background:#fff;border:.25cqw solid #c9d3e6;border-radius:9cqw;padding:1.8cqw 3cqw;display:flex;align-items:center;gap:1.6cqw}
+.ub i{width:1.8cqw;height:1.8cqw;border-radius:50%;background:#28c840;flex:none}
+.ub span{font-size:4.2cqw;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--sink);white-space:nowrap}
+.ub em{width:.35cqw;height:4.6cqw;background:var(--acc);animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.enter{margin-top:3cqw;background:var(--sink);color:#fff;font-weight:900;font-size:2.4cqw;padding:.8cqw 2.6cqw;border-radius:.8cqw}
+.th{text-align:center;width:100%}
+.th h4{margin:0 0 3cqw;font-size:6cqw;font-weight:900;line-height:1.1}
+.th h4 .kw{color:var(--acc)}
+.thr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqw}
+.thr div,.rp div{background:#fff;color:var(--sink);border-radius:1.6cqw;padding:2cqw}
+.thr b{display:block;font-size:3.2cqw;font-weight:900;color:var(--acc)}
+.thr span{font-size:1.9cqw;color:var(--smut);font-weight:700}
+.rp{display:flex;flex-direction:column;gap:1.8cqw;width:74%}
+.rp div{display:grid;grid-template-columns:15cqw 5cqw 1fr;align-items:center;padding:1.5cqw 2.6cqw}
+.rp b{font-size:2.8cqw;font-weight:900}
+.rp i{font-style:normal;color:var(--acc);font-size:3cqw;font-weight:900}
+.rp span{font-size:2.8cqw;font-weight:900;color:var(--acc)}
+.cover{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqw;background:#18202ef2;color:#fff;padding:4cqw}
+.cover h2{font-size:4.6cqw;font-weight:900;margin:0;text-align:center;line-height:1.2}
+.cover h2 .kw{color:var(--hi)}
+.cover p{font-size:1.5cqw;color:#aab6d3;margin:0}
+.cover button{font:900 2.2cqw 'Noto Sans SC',sans-serif;padding:1.1cqw 3.2cqw;border-radius:9cqw;background:var(--acc);color:#fff;border:0;cursor:pointer}
+/* ===== 常驻信息层：栏目标签 / 段落标题 / 来源 / 底图 ===== */
+.bgimg{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;filter:brightness(.38) blur(.25cqw) saturate(.9)}
+.chip{position:absolute;top:5.2cqw;left:3cqw;z-index:4;font-size:1.15cqw;font-weight:900;padding:.3cqw .9cqw;border-radius:.4cqw;border:.12cqw solid currentColor;letter-spacing:.06em;color:var(--acc)}
+.head{position:absolute;top:3.4cqw;left:0;right:0;text-align:center;z-index:3}
+.head b{display:block;font-size:2.6cqw;font-weight:900;letter-spacing:.04em}
+.head small{display:block;font-size:.95cqw;letter-spacing:.3em;color:var(--smut);text-transform:uppercase;margin-top:.2cqw}
+.hashead .cam{top:11cqw}
+.source{position:absolute;left:3cqw;bottom:1.2cqw;font-size:.95cqw;color:var(--smut);z-index:4;opacity:.8}
+/* ===== 新镜头：纠错 / 悬念卡 / 计数器 / 折线图 / 原文高亮 / 引语卡 ===== */
+.fc{width:70%;display:flex;flex-direction:column;gap:2.4cqw}
+.fcw,.fcr{position:relative;border-radius:1.2cqw;padding:2.2cqw 3cqw;text-align:center;font-weight:900;font-size:3.8cqw}
+.fcw{background:var(--soft2);border:.18cqw solid #c9d3e6}
+.fcw .ln{position:absolute;left:6%;right:6%;top:50%;height:.4cqw;background:#e5484d;transform-origin:0 50%;border-radius:1cqw}
+.fcw .x{position:absolute;right:-1.8cqw;top:-1.8cqw;width:4.2cqw;height:4.2cqw;border-radius:50%;background:#e5484d;color:#fff;font-size:2.6cqw;display:flex;align-items:center;justify-content:center}
+.fcr{background:#fff;border:.25cqw solid var(--acc);color:var(--acc)}
+.fcr small{display:block;font-size:1.6cqw;color:var(--smut);margin-top:.6cqw;font-weight:700}
+.fct{font-size:1.2cqw;font-weight:900;letter-spacing:.2em;color:var(--smut);text-align:center}
+.rv{display:grid;gap:2cqw;width:100%}
+.rvc{position:relative;border-radius:1.4cqw;background:var(--soft2);border:.18cqw solid #d5ddeb;padding:2cqw;min-height:15cqw;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden}
+.rvc .n{position:absolute;left:1.4cqw;top:.8cqw;font-size:3.6cqw;font-weight:900;font-style:italic;color:#c9d3e6}
+.rvc .q{font-size:5cqw;font-weight:900;color:#c9d3e6}
+.rvc .lb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2cqw;background:inherit}
+.rvc .lb b{font-size:3cqw;font-weight:900;color:var(--acc)}
+.rvc .lb span{font-size:1.5cqw;color:var(--smut);margin-top:.6cqw;font-weight:700}
+.rvc .ring{position:absolute;inset:-.18cqw;border:.28cqw solid var(--acc);border-radius:1.4cqw;opacity:0;pointer-events:none;box-shadow:0 0 2.4cqw color-mix(in srgb,var(--acc) 35%,transparent)}
+.rvc.dim{opacity:.55}
+.ctr{text-align:center}
+.ctr .lab{font-size:2.2cqw;font-weight:700;color:var(--smut);margin-bottom:1cqw}
+.ctr .box{display:inline-flex;align-items:baseline;gap:1.2cqw;background:var(--soft2);border-radius:1.4cqw;padding:1.2cqw 3cqw;border:.18cqw solid #d5ddeb}
+.ctr .num{font-size:9cqw;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.ctr .suf{font-size:3.4cqw;font-weight:900;color:var(--acc)}
+.ctr .sub2{font-size:1.5cqw;color:var(--smut);margin-top:1.2cqw}
+.lc{position:relative;width:86%;height:100%;border-radius:1.4cqw;background:var(--soft2);border:.18cqw solid #d5ddeb;padding:2cqw 2.4cqw}
+.lc .tt{font-size:2cqw;font-weight:900;text-align:center}
+.lc svg{position:absolute;left:3%;right:3%;top:20%;bottom:8%;width:94%;height:72%;overflow:visible}
+.lc .delta{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:9cqw;font-weight:900;font-style:italic;color:#e5484d;text-shadow:0 .4cqw 2cqw #e5484d55}
+.lc .delta.up{color:#22a06b;text-shadow:0 .4cqw 2cqw #22a06b55}
+.doc{width:62%;height:100%;background:#fff;color:#1f2328;border-radius:.8cqw;padding:2.2cqw 2.6cqw;box-shadow:0 .8cqw 2.4cqw #0000002e;overflow:hidden;font-family:Arial,'Noto Sans SC',sans-serif}
+.doc .org{font-size:1.1cqw;font-weight:700;color:#57606a;margin-bottom:.8cqw}
+.doc .t{font-size:2cqw;font-weight:700;line-height:1.3;margin-bottom:1cqw;position:relative}
+.doc p{position:relative;font-size:1.15cqw;line-height:1.55;margin:0 0 .5cqw;color:#3a3f45}
+.doc .hlb{position:absolute;inset:-.25cqw -.5cqw;border:.22cqw solid #f08c2b;background:#ffd23f40;border-radius:.3cqw}
+.qt{position:relative;width:72%;border-radius:1.4cqw;border:.2cqw solid var(--acc);padding:3cqw 4cqw;text-align:center;background:var(--soft2)}
+.qt::before{content:'“';position:absolute;left:2cqw;top:-.6cqw;font-size:8cqw;font-weight:900;color:var(--acc);opacity:.5;line-height:1}
+.qt .tg{position:absolute;left:2.4cqw;top:-1.2cqw;font-size:1.1cqw;font-weight:900;background:var(--acc);color:#fff;padding:.2cqw .9cqw;border-radius:.4cqw}
+.qt .w{font-size:3.4cqw;font-weight:900;line-height:1.35}
+.qt .w .kw{color:var(--acc)}
+.qt .by{font-size:1.5cqw;color:var(--smut);margin-top:1.2cqw;font-weight:700}
+/* ===== 风格包「暗金新闻」：config.style = "dark"。琥珀金 = 重点/正面，红 = 下跌/危险 ===== */
+.stage.dark{--acc:#f5b841;--hi:#f5b841;--sink:#0b0e14;--smut:#8d97ab;--soft2:#151b27;background:#0b0e14;color:#fff}
+.dark .bg-white,.dark .bg-tint,.dark .bg-warm{background:radial-gradient(ellipse at 50% 38%,#1b2433 0%,#0b0e14 72%)}
+.dark .bg-navy{background:radial-gradient(ellipse at 50% 40%,#131a26 0%,#05070b 75%)}
+.dark .bg-blue{background:radial-gradient(ellipse at 50% 40%,#3b1612 0%,#0b0e14 75%)}
+.dark .scene{color:#fff}
+.dark .big{font-style:italic}
+.dark .big .kw,.dark .big.acc>div:last-child,.dark .card .kw,.dark .cta .kw,.dark .th h4 .kw,.dark .qt .w .kw,.dark .bxl .kw{color:var(--acc)}
+.dark .big .sm,.dark .stat .lab{color:var(--smut)}
+.dark .chap span{background:#ffffff14;color:#8d97ab}
+.dark .chap span.on{background:var(--acc);color:#1a1205}
+.dark .sub{background:none;box-shadow:none;font-style:italic;text-shadow:0 .15cqw .5cqw #000,0 0 .2cqw #000}
+.dark .app,.dark .tile,.dark .cc,.dark .cloud,.dark .thr div,.dark .rp div,.dark .side,.dark .rc,.dark .ub,.dark .fcr{background:#151b27;color:#fff;border-color:#2c3648}
+.dark .fcw,.dark .rvc,.dark .ctr .box,.dark .lc,.dark .qt{border-color:#2c3648}
+.dark .fcr{border-color:var(--acc);color:var(--acc)}
+.dark .rvc .n,.dark .rvc .q{color:#3a4458}
+.dark .ub span,.dark .tl b,.dark .cr b{color:#fff}
+.dark .ph{background:repeating-linear-gradient(135deg,#141a25 0 1.2cqw,#10151e 1.2cqw 2.4cqw);border-color:#2c3648;color:#8d97ab}
+.dark .ph-tag{background:#1e2635}
+.dark .rc{color:#7fb0ff}
+.dark .vs{background:var(--acc);color:#1a1205}
+.dark .wipe{background:#0b0e14;color:#fff}
+.dark .wipe small{color:var(--acc)}
+.dark .cv .pill,.dark .free,.dark .cc .tag{background:var(--acc);color:#1a1205}
+.dark .cta .btn{background:var(--acc);color:#1a1205}
+.dark .head small{color:#6f7a90}
+.dark .chart svg text{fill:#8d97ab}.dark .chart svg .t1{fill:#fff}
+/* ===== 播放页外壳 ===== */
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 22px}
+.ctrl button{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px 'Noto Sans SC',sans-serif;cursor:pointer}
+.ctrl button.main{background:var(--or);border-color:var(--or);color:#fff;min-width:88px}
+.ctrl button:focus-visible,.chip:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.ctrl input{flex:1 1 220px;accent-color:var(--or);height:44px}
+.time{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap;font-size:15px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.panel h3{margin:0 0 12px;font-size:17px}
+dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:7px 14px;margin:0}
+dt{color:var(--mut)}dd{margin:0;font-weight:700}
+dd .tag{display:inline-block;background:var(--or);color:#fff;border-radius:99px;padding:0 10px;font-size:14px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px}
+.chip{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:14px 'Noto Sans SC',sans-serif;cursor:pointer;text-align:left}
+.chip b{font-size:13px;color:var(--mut)}
+.chip em{font-style:normal;color:var(--or);font-size:13px;font-weight:700}
+.chip.on{border-color:var(--or);box-shadow:0 0 0 2px var(--or) inset}
+@media(max-width:600px){.ctrl input{order:5;flex-basis:100%}dl{grid-template-columns:4.5em minmax(0,1fr)}}
+/* ===== 渲染模式（?render=1）：只留 16:9 画面 ===== */
+body.render{background:#000}
+body.render .wrap{max-width:none;padding:0}
+body.render h1,body.render .note,body.render .ctrl,body.render .panel,body.render .strip,body.render .cover{display:none}
+body.render .stage{position:fixed;inset:0;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;box-shadow:none}
+body.render .ub em{animation:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="ttl"></h1>
+  <p class="note" id="nt"></p>
+  <div class="stage" id="stage">
+    <div class="chap" id="chap"></div>
+    <div class="sub" id="sub"></div>
+    <div class="cover" id="cover"><h2 id="cvh"></h2><p id="cvp"></p><button id="bigplay" type="button">▶ 播放样片</button></div>
+  </div>
+  <div class="ctrl">
+    <button class="main" id="play" type="button">▶ 播放</button>
+    <button id="restart" type="button" aria-label="从头播放">↺</button>
+    <span class="time" id="time">0:00 / 0:00</span>
+    <input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="进度">
+    <button id="snd" type="button">音效：开</button>
+    <button id="fs" type="button">全屏</button>
+  </div>
+  <div class="panel"><h3>当前镜头（分镜表里的这一行）</h3><dl id="info"></dl></div>
+  <div class="strip" id="strip"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+window.FIGS=window.FIGS||{};
+/* GitHub 界面示意图（800×500）。镜头里用 "type":"fig","fig":"repo" 引用。正式版可改用真实截图："img":"shots/repo.png","size":[宽,高] */
+(()=>{
+const R=(x,y,w,h,f='#fff',s='#d0d7de',rx=6,ex='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" stroke="${s}" ${ex}/>`;
+const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||14}" fill="${o.c||'#1f2328'}" font-weight="${o.w||400}" text-anchor="${o.a||'start'}"${o.m?' font-family="ui-monospace,Menlo,Consolas,monospace"':''}>${t}</text>`;
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const L=(x1,y1,x2,y2,s='#d0d7de')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${s}"/>`;
+const BTN=(x,y,w,h,label,k='plain',s=13)=>{
+  const st={plain:['#f6f8fa','#d0d7de','#1f2328'],green:['#1f883d','#1a7f37','#fff'],dark:['#24292f','#24292f','#fff'],blue:['#0969da','#0969da','#fff']}[k];
+  return R(x,y,w,h,st[0],st[1],6)+T(x+w/2,y+h/2+s*0.36,label,{s,c:st[2],w:600,a:'middle'});
+};
+const HL=()=>'';
+const win=(url,body,extra='')=>`<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">${R(1,1,798,498,'#fff','#c4ccd6',12)}<path d="M1 13a12 12 0 0 1 12-12h774a12 12 0 0 1 12 12v31H1z" fill="#eef1f5"/>${C(22,22,6,'#ff5f57')}${C(40,22,6,'#febc2e')}${C(58,22,6,'#28c840')}${R(90,10,560,24,'#fff','#d5dbe3',12)}${T(108,27,url,{s:13,c:'#57606a'})}<g transform="translate(0,44)">${body}</g>${extra}</svg>`;
+const plainSvg=(body)=>`<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">${R(1,1,798,498,'#f3f6fc','#c4ccd6',12)}${body}</svg>`;
+const hdr=()=>R(0,0,800,48,'#f6f8fa','none',0)+L(0,48,800,48)+C(26,24,12,'#1f2328')+T(46,29,'GitHub',{s:15,w:700})+R(300,12,240,26,'#fff','#d0d7de',6)+T(312,30,'Type / to search',{s:12,c:'#8c959f'})+C(770,24,13,'#bcd3f5');
+const folder=(x,y)=>`<path d="M${x} ${y}h6l2 2h8v10h-16z" fill="#54aeff"/>`;
+const file=(x,y)=>`<path d="M${x} ${y}h9l4 4v12h-13z" fill="none" stroke="#8c959f" stroke-width="1.4"/>`;
+const repoTop=()=>hdr()+R(24,68,16,20,'none','#57606a',2)+T(48,84,'zhangsan',{s:18,c:'#0969da'})+T(136,84,'/',{s:18,c:'#57606a'})+T(150,84,'awesome-tool',{s:18,c:'#0969da',w:700})+R(278,70,52,20,'#fff','#d0d7de',10)+T(304,84,'Public',{s:11,c:'#57606a',a:'middle'})+BTN(470,66,90,28,'Watch 120')+BTN(566,66,92,28,'Fork 1.2k')+BTN(664,66,116,28,'☆ Star 15.3k')+T(36,124,'&lt;&gt; Code',{w:600})+R(28,132,72,3,'#fd8c73','none',1)+T(118,124,'Issues 86',{c:'#57606a'})+T(204,124,'Pull requests 12',{c:'#57606a'})+T(336,124,'Actions',{c:'#57606a'})+T(406,124,'Wiki',{c:'#57606a'})+L(0,136,800,136);
+const fileList=(fade)=>{
+  const rows=[['docs','add tutorial','3 weeks ago',1],['src','fix export bug','2 days ago',1],['assets','new icons','last month',1],['README.md','update README','2 days ago',0],['LICENSE','Initial commit','last year',0]];
+  let s=R(24,188,502,190,'#fff','#d0d7de',8)+R(24,188,502,34,'#f6f8fa','#d0d7de',8)+C(42,205,8,'#bcd3f5')+T(58,210,'zhangsan  update README',{s:12,c:'#57606a'})+T(512,210,'2 days ago',{s:12,c:'#57606a',a:'end'});
+  rows.forEach((r,i)=>{const y=222+i*31;s+=(i?L(24,y,526,y):'')+(r[3]?folder(40,y+10):file(41,y+8))+T(66,y+21,r[0],{s:13})+T(210,y+21,r[1],{s:12,c:'#57606a'})+T(512,y+21,r[2],{s:12,c:'#57606a',a:'end'});});
+  return fade?`<g opacity=".35">${s}</g>`:s;
+};
+
+/* ---------- 每张配图 ---------- */
+const F={
+open:{t:'打开 GitHub',leg:['地址栏输入 github.com，按回车','已经有账号：点 Sign in 登录','还没有账号：点 Sign up 注册'],
+svg:()=>win('github.com',
+  R(0,0,800,456,'#0d1117','none',0)+C(28,26,12,'#fff')+T(48,31,'GitHub',{s:16,c:'#fff',w:700})+
+  [['Platform ▾',130],['Solutions ▾',222],['Resources ▾',318],['Open Source ▾',416],['Pricing',530]].map(([t,x])=>T(x,31,t,{s:13,c:'#c9d1d9'})).join('')+
+  T(640,31,'Sign in',{s:14,c:'#fff',a:'middle'})+R(690,12,86,30,'none','#fff',6)+T(733,32,'Sign up',{s:14,c:'#fff',a:'middle'})+
+  R(180,140,440,30,'#e6edf3','none',6)+R(230,182,340,30,'#e6edf3','none',6)+R(260,232,280,12,'#57606a','none',6)+
+  R(220,286,230,42,'#fff','#d0d7de',6)+T(236,312,'Enter your email',{s:13,c:'#8c959f'})+BTN(460,286,140,42,'Sign up for GitHub','green',13)+
+  HL(606,10,68,32,'2')+HL(684,6,98,42,'3'),
+  HL(86,6,568,32,'1'))},
+signup:{t:'注册账号',leg:['填邮箱、设密码、起用户名（英文字母、数字、短横线）','点 Continue 继续','按提示完成人机验证','去邮箱找 GitHub 发来的验证码，填进来'],
+svg:()=>win('github.com/signup',
+  R(0,0,800,456,'#f6f8fa','none',0)+R(60,20,360,416,'#fff','#d0d7de',10)+T(240,60,'Sign up to GitHub',{s:20,w:700,a:'middle'})+
+  BTN(90,80,300,32,'Continue with Google')+BTN(90,120,300,32,'Continue with Apple')+T(240,174,'or',{c:'#8c959f',a:'middle'})+
+  T(90,204,'Email*',{s:13,w:600})+R(90,211,300,30)+T(90,262,'Password*',{s:13,w:600})+R(90,269,300,30)+T(90,320,'Username*',{s:13,w:600})+R(90,327,300,30)+T(102,347,'zhangsan',{s:13})+
+  BTN(90,380,300,36,'Continue ›','dark',14)+
+  R(450,20,300,416,'#fff','#d0d7de',10)+T(600,58,'Verify your account',{s:16,w:700,a:'middle'})+
+  [0,1,2,3,4,5].map(i=>R(498+(i%3)*72,74+Math.floor(i/3)*66,62,56,i===4?'#ddf4ff':'#eaeef2',i===4?'#0969da':'#d0d7de',6)).join('')+
+  T(600,224,'Confirm your email',{s:16,w:700,a:'middle'})+T(600,246,'Enter the code sent to your email',{s:12,c:'#57606a',a:'middle'})+
+  [3,8,1,5,0,7,2,6].map((d,i)=>R(478+i*31,264,26,36)+T(491+i*31,288,d,{s:16,w:700,a:'middle'})).join('')+BTN(478,320,244,34,'Continue','dark')+
+  HL(82,194,316,172,'1')+HL(82,372,316,52,'2')+HL(470,40,260,164,'3')+HL(470,206,260,158,'4'))},
+signin:{t:'登录',leg:['输入用户名或邮箱，再输入密码','点绿色 Sign in','忘记密码点这里，用邮箱重置'],
+svg:()=>win('github.com/login',
+  R(0,0,800,456,'#f6f8fa','none',0)+C(400,40,18,'#1f2328')+T(400,92,'Sign in to GitHub',{s:22,w:700,a:'middle'})+
+  R(250,110,300,226,'#fff','#d0d7de',8)+T(270,142,'Username or email address',{s:13,w:600})+R(270,150,260,30)+T(282,170,'zhangsan',{s:13})+
+  T(270,206,'Password',{s:13,w:600})+T(530,206,'Forgot password?',{s:12,c:'#0969da',a:'end'})+R(270,214,260,30)+T(282,234,'••••••••',{s:13})+
+  BTN(270,262,260,34,'Sign in','green',14)+T(400,320,'Sign in with a passkey',{s:13,c:'#0969da',a:'middle'})+
+  R(250,350,300,48,'#fff','#d0d7de',8)+T(400,379,'New to GitHub? Create an account',{s:13,a:'middle'})+
+  HL(262,128,276,124,'1')+HL(262,254,276,50,'2')+HL(424,190,114,24,'3'))},
+repo:{t:'认识项目页面',leg:['作者 / 项目名：这个项目叫什么、是谁做的','Star 数：越多越受欢迎，点它可以收藏','文件列表：项目里的所有文件','绿色 Code 按钮：下载就靠它','About：一句话介绍这个项目是干嘛的','Releases：打包好的安装包在这里','README：项目说明书，往下滑就能看到'],
+svg:()=>win('github.com/zhangsan/awesome-tool',
+  repoTop()+BTN(24,150,70,28,'main ▾')+BTN(326,150,90,28,'Go to file')+BTN(426,150,100,28,'&lt;&gt; Code ▾','green')+fileList()+
+  R(24,388,502,64,'#fff','#d0d7de',8)+T(40,410,'README',{s:12,w:600,c:'#57606a'})+L(24,420,526,420)+T(40,444,'awesome-tool',{s:18,w:700})+
+  T(552,166,'About',{s:15,w:700})+T(552,190,'一个帮你自动剪视频的小工具',{s:13})+
+  ['video','ai','python'].map((t,i)=>R(552+i*58,202,52,20,'#ddf4ff','none',10)+T(578+i*58,216,t,{s:11,c:'#0969da',w:600,a:'middle'})).join('')+
+  ['Readme','MIT license','15.3k stars','120 watching','1.2k forks'].map((t,i)=>T(552,248+i*17,'· '+t,{s:12,c:'#57606a'})).join('')+
+  L(552,336,780,336)+T(552,360,'Releases 12',{s:15,w:700})+T(552,386,'v2.1.0',{s:13,w:600})+R(604,373,50,18,'#fff','#1f883d',9)+T(629,386,'Latest',{s:11,c:'#1a7f37',w:600,a:'middle'})+T(552,406,'3 days ago',{s:12,c:'#57606a'})+
+  HL(28,62,308,36,'1')+HL(658,58,128,42,'2')+HL(18,188,514,196,'3')+HL(420,144,112,40,'4')+HL(546,144,236,186,'5')+HL(546,340,236,76,'6')+HL(18,384,514,68,'7'))},
+codedl:{t:'下载方法一：Download ZIP',leg:['点绿色 Code 按钮','点 Download ZIP，浏览器就开始下载','下载的是压缩包：Windows 右键「全部解压缩」，Mac 双击'],
+svg:()=>win('github.com/zhangsan/awesome-tool',
+  repoTop()+BTN(24,150,70,28,'main ▾')+BTN(326,150,90,28,'Go to file')+BTN(426,150,100,28,'&lt;&gt; Code ▾','green')+fileList(true)+
+  R(330,184,450,250,'#fff','#d0d7de',10,'filter="drop-shadow(0 6px 14px rgba(0,0,0,.15))"')+T(352,212,'Local',{s:14,w:600})+R(346,220,48,3,'#fd8c73','none',1)+T(420,212,'Codespaces',{s:14,c:'#57606a'})+L(330,224,780,224)+
+  T(352,250,'Clone',{s:13,w:700})+T(352,272,'HTTPS',{s:12,w:600})+T(406,272,'SSH',{s:12,c:'#57606a'})+T(446,272,'GitHub CLI',{s:12,c:'#57606a'})+
+  R(352,282,370,28,'#f6f8fa')+T(362,301,'https://github.com/zhangsan/awesome-tool.git',{s:11,m:1})+R(728,282,34,28)+R(738,290,10,12,'none','#57606a',2)+
+  L(330,322,780,322)+T(352,346,'Open with GitHub Desktop',{s:13})+L(330,362,780,362)+R(352,376,14,18,'none','#57606a',2)+T(376,390,'Download ZIP',{s:14,w:700})+
+  R(30,300,270,130,'#f3f6fc','#c9d3e6',10)+R(52,326,44,56,'#ffd23f','#d4a800',4)+T(74,360,'ZIP',{s:12,w:700,a:'middle'})+T(74,400,'awesome-tool.zip',{s:10,c:'#57606a',a:'middle'})+
+  T(150,358,'→',{s:26,c:'#2f6bff',a:'middle'})+`<path d="M196 330h26l8 8h40v44h-74z" fill="#54aeff"/>`+T(233,400,'awesome-tool',{s:10,c:'#57606a',a:'middle'})+T(165,420,'右键 → 全部解压缩',{s:12,w:700,c:'#2f6bff',a:'middle'})+
+  HL(420,144,112,40,'1')+HL(340,366,430,38,'2')+HL(24,294,282,142,'3'))},
+releases:{t:'下载方法二：Releases 安装包',leg:['点开 Assets（附件）','按系统选：Windows 选 .exe，Mac 选 .dmg','Source code 是源代码，不是安装包，小白一般不用下'],
+svg:()=>win('github.com/zhangsan/awesome-tool/releases',
+  hdr()+T(24,86,'Releases',{s:22,w:700})+R(24,100,752,346,'#fff','#d0d7de',8)+T(44,136,'v2.1.0',{s:22,w:700})+R(130,118,56,22,'#fff','#1f883d',11)+T(158,134,'Latest',{s:12,c:'#1a7f37',w:600,a:'middle'})+
+  T(44,160,'zhangsan released this 3 days ago',{s:12,c:'#57606a'})+R(44,174,420,8,'#e6eaef','none',4)+R(44,190,360,8,'#e6eaef','none',4)+
+  T(44,228,'▾ Assets',{s:15,w:700})+R(112,214,22,18,'#eaeef2','none',9)+T(123,227,'5',{s:11,w:600,a:'middle'})+R(44,240,712,190,'#fff','#d0d7de',6)+
+  [['awesome-tool-2.1.0-setup.exe','68.2 MB'],['awesome-tool-2.1.0.dmg','71.5 MB'],['awesome-tool-2.1.0.AppImage','70.1 MB'],['Source code (zip)',''],['Source code (tar.gz)','']].map((r,i)=>{const y=240+i*38;return (i?L(44,y,756,y):'')+file(62,y+12)+T(86,y+25,r[0],{s:13,w:i<3?600:400,c:i<3?'#0969da':'#57606a'})+T(740,y+25,r[1],{s:12,c:'#57606a',a:'end'});}).join('')+
+  HL(36,208,108,32,'1')+HL(40,242,720,76,'2')+HL(40,354,720,76,'3',1))},
+readme:{t:'看说明书 README',leg:['Installation：怎么安装','Usage：怎么使用','Demo / 在线体验：有的话直接点开就能用','看不懂英文：页面上右键 →「翻译成中文」'],
+svg:()=>win('github.com/zhangsan/awesome-tool',
+  R(24,16,600,428,'#fff','#d0d7de',8)+T(44,42,'README',{s:13,w:600})+T(120,42,'MIT license',{s:13,c:'#57606a'})+L(24,54,624,54)+
+  T(44,94,'awesome-tool',{s:26,w:700})+L(44,106,604,106)+R(44,118,92,20,'#2da44e','none',3)+T(90,132,'build passing',{s:11,c:'#fff',a:'middle'})+R(142,118,80,20,'#0969da','none',3)+T(182,132,'license MIT',{s:11,c:'#fff',a:'middle'})+
+  T(44,164,'一个帮你自动剪视频的小工具。',{s:14})+
+  T(44,200,'Installation',{s:18,w:700})+R(44,212,560,36,'#f6f8fa','none',6)+T(60,235,'pip install awesome-tool',{s:13,m:1})+
+  T(44,286,'Usage',{s:18,w:700})+R(44,298,560,36,'#f6f8fa','none',6)+T(60,321,'awesome-tool --input video.mp4',{s:13,m:1})+
+  T(44,372,'Demo',{s:18,w:700})+T(44,398,'在线体验：https://awesome-tool.example.com',{s:13,c:'#0969da'})+
+  R(640,120,148,186,'#fff','#c4ccd6',8,'filter="drop-shadow(0 6px 14px rgba(0,0,0,.15))"')+
+  ['返回','前进','重新加载','','翻译成中文（简体）','查看网页源代码'].map((t,i)=>{const y=132+i*28;return t?(i===4?R(646,y,136,26,'#e8f0fe','none',4):'')+T(658,y+18,t,{s:12,w:i===4?700:400}):L(650,y+13,778,y+13);}).join('')+
+  HL(36,180,576,76,'1')+HL(36,266,576,76,'2')+HL(36,352,576,58,'3')+HL(640,240,150,36,'4'))},
+search:{t:'用搜索框找项目',leg:['在搜索框输入关键词，按回车','左边点 Repositories，只看项目','选编程语言（不懂可以不选）','排序改成 Most stars，最受欢迎的排最前'],
+svg:()=>win('github.com/search?q=video+editor&amp;type=repositories',
+  R(0,0,800,48,'#f6f8fa','none',0)+L(0,48,800,48)+C(26,24,12,'#1f2328')+R(220,10,360,28,'#fff','#0969da',6)+T(234,29,'video editor',{s:13})+C(770,24,13,'#bcd3f5')+
+  T(20,82,'Filter by',{s:14,w:700})+['Code','Repositories','Issues','Pull requests','Users'].map((t,i)=>(i===1?R(14,94+i*30,184,28,'#ddf4ff','none',6):'')+T(30,113+i*30,t,{s:13,w:i===1?700:400})).join('')+
+  T(20,262,'Languages',{s:14,w:700})+[['Python','#3572A5'],['JavaScript','#f1e05a'],['TypeScript','#3178c6'],['C++','#f34b7d']].map((l,i)=>C(32,284+i*28,6,l[1])+T(46,289+i*28,l[0],{s:13})).join('')+
+  T(224,82,'2.4k results',{s:16,w:700})+BTN(620,64,160,28,'Sort by: Best match ▾')+
+  [['someone/video-editor','开源视频剪辑软件，支持多轨道','Python','12.3k','2 days ago'],['openclip/clipper','AI 自动剪辑短视频','TypeScript','8.1k','5 days ago'],['cutlab/cutlab','简单好用的剪辑工具','C++','5.6k','last week']].map((r,i)=>{const y=104+i*110;return R(224,y,556,98,'#fff','#d0d7de',8)+T(240,y+28,r[0],{s:15,w:600,c:'#0969da'})+T(240,y+52,r[1],{s:13,c:'#57606a'})+T(240,y+80,'● '+r[2]+'     ☆ '+r[3]+'     Updated '+r[4],{s:12,c:'#57606a'});}).join('')+
+  R(600,96,180,136,'#fff','#d0d7de',8,'filter="drop-shadow(0 6px 14px rgba(0,0,0,.15))"')+['Best match','Most stars','Most forks','Recently updated'].map((t,i)=>(i===1?R(606,134,168,28,'#ddf4ff','none',4):'')+T(618,118+i*32+5,t,{s:13,w:i===1?700:400})).join('')+
+  HL(212,4,376,40,'1')+HL(10,120,192,34,'2')+HL(10,244,192,140,'3')+HL(600,128,180,40,'4'))},
+trending:{t:'看热门榜 Trending',leg:['选时间：Today（今天）/ This week（本周）/ This month（本月）','右边的数字：这段时间新增了多少 Star，涨得越快越火'],
+svg:()=>win('github.com/trending',
+  hdr()+T(400,92,'Trending',{s:26,w:700,a:'middle'})+R(24,118,752,326,'#fff','#d0d7de',8)+R(24,118,752,46,'#f6f8fa','#d0d7de',8)+
+  BTN(38,127,100,28,'Repositories','blue',12)+T(162,146,'Developers',{s:13,c:'#57606a'})+T(430,146,'Language: Any ▾',{s:12,c:'#57606a'})+R(612,127,150,28,'#fff','#d0d7de',6)+T(687,146,'Date range: Today ▾',{s:12,w:600,a:'middle'})+
+  [['someone / ai-video','用一句话生成视频','Python','23,456','1,234'],['devteam / fast-notes','本地优先的笔记软件','TypeScript','15,021','876'],['bob / tiny-llm','在笔记本上跑的小模型','C++','9,870','652'],['alice / photo-fix','老照片一键修复','Python','7,412','430']].map((r,i)=>{const y=164+i*70;return (i?L(24,y,776,y):'')+T(44,y+26,r[0],{s:15,w:600,c:'#0969da'})+T(44,y+46,r[1],{s:12,c:'#57606a'})+T(44,y+62,'● '+r[2]+'     ☆ '+r[3],{s:11,c:'#57606a'})+T(756,y+62,'☆ '+r[4]+' stars today',{s:12,w:700,c:'#1f2328',a:'end'});}).join('')+
+  HL(606,122,162,38,'1')+HL(612,208,160,232,'2'))},
+star:{t:'Star 收藏和 Fork 复制',leg:['点 Star 收藏，变成 Starred 就成功了','以后在右上角头像 → Your stars 里找回来','Fork：把项目复制一份到自己名下'],
+svg:()=>plainSvg(
+  T(60,70,'点之前',{s:14,c:'#57606a'})+R(60,84,240,52,'#f6f8fa','#d0d7de',8)+T(180,117,'☆ Star   15.3k',{s:18,w:600,a:'middle'})+
+  T(180,170,'↓ 点一下',{s:14,c:'#2f6bff',w:700,a:'middle'})+T(60,206,'点之后',{s:14,c:'#57606a'})+R(60,220,240,52,'#f6f8fa','#d0d7de',8)+T(180,253,'<tspan fill="#d4a017">★</tspan> Starred   15.3k',{s:18,w:600,a:'middle'})+
+  R(60,340,240,52,'#f6f8fa','#d0d7de',8)+T(180,373,'⑂ Fork   1.2k',{s:18,w:600,a:'middle'})+T(60,420,'复制一份到自己账号下',{s:13,c:'#57606a'})+
+  C(740,52,16,'#bcd3f5')+R(480,80,280,320,'#fff','#d0d7de',10,'filter="drop-shadow(0 6px 14px rgba(0,0,0,.12))"')+T(500,110,'Signed in as',{s:12,c:'#57606a'})+T(500,130,'zhangsan',{s:14,w:700})+L(480,146,760,146)+
+  ['Your profile','Your repositories','Your stars','Your projects','Settings','Sign out'].map((t,i)=>{const y=150+i*40;return (i===2?R(486,y+4,268,32,'#ddf4ff','none',6):'')+T(504,y+25,t,{s:14,w:i===2?700:400});}).join('')+
+  HL(52,212,256,68,'1')+HL(482,228,276,40,'2')+HL(52,332,256,68,'3'))},
+clone:{t:'Clone：命令行 / GitHub Desktop',leg:['命令行：装好 Git 后输入 git clone 加项目地址，以后用 git pull 更新','图形界面：GitHub Desktop 里填地址，点 Clone，不用敲命令'],
+svg:()=>plainSvg(
+  R(20,40,370,420,'#0d1117','#30363d',10)+C(40,58,5,'#ff5f57')+C(56,58,5,'#febc2e')+C(72,58,5,'#28c840')+
+  T(36,100,'$ git clone',{s:13,c:'#7ee787',m:1})+T(36,120,'https://github.com/zhangsan/',{s:12,c:'#e6edf3',m:1})+T(36,138,'awesome-tool.git',{s:12,c:'#e6edf3',m:1})+
+  T(36,170,"Cloning into 'awesome-tool'...",{s:12,c:'#8b949e',m:1})+T(36,190,'done.',{s:12,c:'#8b949e',m:1})+T(36,230,'$ cd awesome-tool',{s:13,c:'#7ee787',m:1})+
+  T(36,270,'# 以后作者更新了：',{s:12,c:'#8b949e'})+T(36,292,'$ git pull',{s:13,c:'#7ee787',m:1})+T(205,440,'命令行',{s:14,c:'#8b949e',w:700,a:'middle'})+
+  R(410,40,370,420,'#fff','#d0d7de',10)+R(410,40,370,36,'#24292f','none',10)+T(430,64,'GitHub Desktop',{s:13,c:'#fff',w:600})+
+  T(430,110,'Clone a repository',{s:17,w:700})+T(430,144,'GitHub.com',{s:12,c:'#57606a'})+T(530,144,'Enterprise',{s:12,c:'#57606a'})+T(620,144,'URL',{s:12,w:700,c:'#0969da'})+R(616,150,34,3,'#0969da','none',1)+L(430,154,760,154)+
+  T(430,190,'Repository URL',{s:13,w:600})+R(430,200,330,30)+T(440,220,'https://github.com/zhangsan/awesome-tool',{s:11,m:1})+
+  T(430,264,'Local path',{s:13,w:600})+R(430,274,330,30)+T(440,294,'C:\\Users\\你\\Documents\\GitHub',{s:11,m:1})+
+  BTN(560,380,90,34,'Cancel')+BTN(660,380,100,34,'Clone','blue',14)+T(595,440,'GitHub Desktop',{s:14,c:'#57606a',w:700,a:'middle'})+
+  HL(28,84,354,64,'1')+HL(652,372,116,50,'2'))},
+newrepo:{t:'创建仓库、上传文件',leg:['右上角 + → New repository','起名字（英文）','选 Public 公开 / Private 私有','点 Create repository 创建','进仓库后 Add file → Upload files，把文件拖进去'],
+svg:()=>win('github.com/new',
+  hdr()+BTN(696,12,48,26,'+ ▾')+R(560,44,184,64,'#fff','#d0d7de',8,'filter="drop-shadow(0 6px 14px rgba(0,0,0,.12))"')+R(566,50,172,26,'#ddf4ff','none',4)+T(578,68,'New repository',{s:13,w:700})+T(578,98,'Import repository',{s:13,c:'#57606a'})+
+  T(24,92,'Create a new repository',{s:20,w:700})+L(24,106,500,106)+
+  T(24,134,'Owner',{s:13,w:600})+BTN(24,142,120,28,'zhangsan ▾')+T(156,162,'/',{s:16,c:'#57606a'})+T(172,134,'Repository name *',{s:13,w:600})+R(172,142,240,28)+T(182,161,'my-first-repo',{s:13})+
+  T(24,200,'Description (optional)',{s:13,w:600})+R(24,208,388,28)+
+  C(36,268,7,'#0969da')+C(36,268,3,'#fff')+T(52,273,'Public',{s:14,w:700})+T(52,292,'Anyone can see this repository',{s:11,c:'#57606a'})+
+  `<circle cx="36" cy="320" r="7" fill="#fff" stroke="#8c959f"/>`+T(52,325,'Private',{s:14,w:700})+T(52,344,'Only you can see this repository',{s:11,c:'#57606a'})+
+  R(24,364,14,14,'#0969da','none',3)+T(46,376,'Add a README file',{s:13})+BTN(24,396,170,34,'Create repository','green',14)+
+  R(520,190,256,240,'#f3f6fc','#c9d3e6',10)+T(536,216,'创建好之后：',{s:13,w:700,c:'#2f6bff'})+BTN(640,230,120,28,'Add file ▾')+R(600,264,160,70,'#fff','#d0d7de',8)+T(612,290,'Create new file',{s:13,c:'#57606a'})+R(606,302,148,26,'#ddf4ff','none',4)+T(618,320,'Upload files',{s:13,w:700})+
+  R(540,348,216,66,'#fff','#8c959f',8,'stroke-dasharray="6 5"')+T(648,386,'把文件拖到这里',{s:13,c:'#57606a',a:'middle'})+
+  HL(560,44,184,36,'1')+HL(166,124,252,52,'2')+HL(18,252,330,102,'3')+HL(18,390,182,46,'4')+HL(596,298,166,36,'5'))}
+};
+
+
+Object.keys(F).forEach(k=>{window.FIGS[k]=F[k].svg;});
+})();
+
+</script>
+<script>
+{
+const CFG={"title": "把 GitHub 当成免费软件库来用", "note": "横屏 16:9 样片。界面镜头是 GitHub 示意图，正式版换成真实录屏；主持人和表情包是占位。", "cover": "3 分钟学会<br>把 GitHub 当成【免费软件库】", "coverSub": "样片 · 横屏 16:9", "chapters": ["开场", "是什么", "打开", "下载", "靠谱吗", "找项目", "总结"], "chbg": ["navy", "tint", "white", "tint", "warm", "white", "tint"], "host": "像素风博主<br>（可替换）"};
+const S=[{"ch": 0, "type": "converge", "emo": "悬念", "sfx": "riser", "text": "你有没有发现，很多好用的免费软件，下载地址，都指向【GitHub】？", "say": "你有没有发现……很多好用的免费软件，下载地址，都指向一个叫 GitHub 的网站？", "items": ["某某剪辑", "某某翻译", "某某下载器"], "target": "github.com", "note": "示意：几个软件的下载按钮都指向 github.com（可换成真实官网录屏）"}, {"ch": 0, "type": "meme", "emo": "反转", "sfx": "boing", "sk": 1, "mk": 1, "text": "点进去一看，满屏英文，一堆代码，根本不知道从哪下手。", "say": "点进去一看……满屏英文，一堆代码，根本不知道从哪下手。", "asset": "黑人问号", "note": "表情包：黑人问号"}, {"ch": 0, "bg": "blue", "type": "big", "emo": "爽点", "sfx": "hit", "sk": 2, "text": "别慌，今天三分钟，教你把 GitHub 当成【免费软件库】。", "say": "别慌。今天三分钟，教你把 GitHub，当成一个免费软件库来用。", "big": ["~3 分钟学会", "GitHub = 【免费软件库】"], "bk": [1, 2]}, {"ch": 1, "type": "host", "emo": "平稳", "sfx": null, "ck": 0, "text": "先用一句话，说清楚 GitHub 是啥。", "card": "GitHub<br>是【啥】？"}, {"ch": 1, "type": "big", "emo": "平稳", "sfx": "pop", "sk": 1, "text": "它就是一个，【免费的大仓库】。", "say": "它就是一个……免费的大仓库。", "big": ["~一句话说清", "【免费的大仓库】"], "bk": [0, 1]}, {"ch": 1, "type": "boxes", "emo": "平稳", "sfx": null, "text": "全世界的程序员，都把项目放在这儿，一个项目就叫一个【仓库】。", "say": "全世界的程序员，都把自己的项目放在这儿，一个项目，就叫一个仓库。", "items": ["zhangsan/awesome-tool", "openclip/clipper", "alice/photo-fix", "bob/tiny-llm", "devteam/fast-notes", "cutlab/cutlab", "someone/ai-video", "lisi/pdf-kit"], "label": "1 个项目 = 1 个【仓库】<small> Repository<\/small>"}, {"ch": 1, "bg": "navy", "type": "big", "emo": "惊讶", "sfx": "ding", "sk": 1, "text": "它最厉害的地方是，每一次改动，都会【记下来】。", "say": "它最厉害的地方是……每一次改动，都会记下来。", "big": ["每一次改动", "都会【记下来】"], "bk": [1, 2]}, {"ch": 1, "type": "commits", "emo": "平稳", "sfx": "pop", "sk": 4, "text": "改了哪一行，什么时候改的，为什么改，全都有记录，这一次记录就叫一次【提交】。", "say": "改了哪一行，什么时候改的，为什么改，全都有记录。这一次记录，就叫一次，提交。", "history": [["新增 Releases 下载", "3 天前"], ["修复闪退问题", "上周"], ["支持 Mac", "上个月"], ["第一次提交", "去年"]], "rows": [["改了哪一行", "index.html 第 12 行"], ["什么时候", "2026-11-30 09:41"], ["为什么改", "修复下载按钮点不了"]], "tag": "Commit = 提交"}, {"ch": 1, "type": "push", "emo": "平稳", "sfx": "whoosh", "sk": 1, "text": "作者在电脑上改好了，再【推送】上去，所有人就能看到最新版。", "say": "作者在自己电脑上改好了，再推送上去，所有人就能看到最新版。", "screen": "git push", "from": "作者的电脑", "label": "Push = 推送", "packet": "新改动", "to": "GitHub", "ver": "v2.1 最新版", "users": "所有人"}, {"ch": 1, "type": "store", "emo": "爽点", "sfx": "ding", "sk": 2, "text": "所以它就像一个，一直在更新的应用商店，而且大部分都是【免费】的。", "say": "所以对我们来说，它就像一个，一直在更新的应用商店，而且大部分，都是免费的。", "items": ["剪辑", "翻译", "录屏", "修图", "下载器", "笔记", "AI 对话", "压缩"], "badge": "免费"}, {"ch": 1, "bg": "navy", "type": "big", "emo": "留人", "sfx": "riser", "text": "那问题来了，这么多项目，到底【怎么下载】，怎么用？", "say": "那问题来了……这么多项目，到底怎么下载，怎么用？", "big": ["【怎么下载】？", "怎么用？"], "bk": [2, 3]}, {"ch": 2, "type": "type", "emo": "平稳", "sfx": "pop", "sk": 2, "text": "第一步，浏览器输入【github.com】。", "say": "第一步，浏览器输入，github 点 com。", "url": "github.com"}, {"ch": 2, "type": "fig", "fig": "readme", "emo": "平稳", "sfx": "pop", "sk": 1, "text": "页面是英文的，右键【翻译成中文】，就看得懂了。", "say": "页面是英文的，右键，翻译成中文，就看得懂了。", "zooms": [[1, 640, 284, 150, 34]], "note": "界面示意图：项目说明书 README（正式版换成真实录屏，推近到同一位置）"}, {"ch": 2, "type": "host", "emo": "惊讶", "sfx": "ding", "sk": 1, "ck": 1, "text": "告诉你个小秘密，只是下载东西，根本【不用注册】。", "say": "告诉你个小秘密……只是下载东西，根本不用注册。[笑]", "card": "只是下载<br>【不用注册】"}, {"ch": 2, "type": "fig", "fig": "open", "emo": "平稳", "sfx": "pop", "sk": 1, "text": "想收藏项目，再点右上角【Sign up】，用邮箱注册就行。", "say": "想收藏项目的话，再点右上角 Sign up，用邮箱注册一个就行。", "zooms": [[1, 684, 50, 98, 42]], "note": "界面示意图：GitHub 首页（正式版换成真实录屏，推近到同一位置）"}, {"ch": 3, "type": "three", "emo": "平稳", "sfx": "pop", "sk": 1, "text": "打开一个项目，你只要盯住【三个地方】。", "say": "打开一个项目，你只要盯住三个地方。", "title": "盯住【3 个地方】", "items": [["① Releases", "安装包"], ["② Code 按钮", "打包下载"], ["③ Read Me", "说明书"]]}, {"ch": 3, "type": "fig", "fig": "repo", "emo": "平稳", "sfx": "pop", "sk": 0, "text": "第一个，右边的【Releases】，这里放的是作者打包好的安装包。", "say": "第一个，右边的 Releases，这里放的，是作者打包好的安装包。", "zooms": [[0, 546, 384, 236, 76]], "note": "界面示意图：项目主页（正式版换成真实录屏，推近到同一位置）"}, {"ch": 3, "type": "fig", "fig": "releases", "emo": "平稳", "sfx": "pop", "sk": 1, "text": "点进去找到 Assets，Windows 下【.exe】，Mac 下【.dmg】。", "say": "点进去，找到 Assets，Windows 就下点 E X E 结尾的，Mac 就下点 D M G。", "zooms": [[0, 36, 252, 108, 32], [1, 40, 286, 720, 76]], "note": "界面示意图：Releases 下载页（正式版换成真实录屏，推近到同一位置）"}, {"ch": 3, "type": "fig", "fig": "releases", "warn": 1, "emo": "紧张", "sfx": "alert", "sk": 1, "text": "注意，Source code 那两个是源代码，【不是安装包】，别下错了。", "say": "注意啊……Source code 那两个，是源代码，不是安装包，别下错了。", "zooms": [[0, 40, 398, 720, 76]], "note": "界面示意图：Releases 下载页（正式版换成真实录屏，推近到同一位置）"}, {"ch": 3, "type": "fig", "fig": "codedl", "emo": "平稳", "sfx": "pop", "sk": 3, "text": "第二个，绿色的 Code 按钮，没有安装包就点它，再点【Download ZIP】，整个打包带走。", "say": "第二个，绿色的 Code 按钮。没有安装包的项目，就点它，再点 Download ZIP，整个打包带走。", "zooms": [[1, 420, 188, 112, 40], [3, 340, 410, 430, 38]], "note": "界面示意图：Code 下载菜单（正式版换成真实录屏，推近到同一位置）"}, {"ch": 3, "type": "fig", "fig": "readme", "emo": "平稳", "sfx": "pop", "sk": 1, "text": "第三个，往下滑就是说明书【Read Me】，怎么装、怎么用，都写在这儿。", "say": "第三个，往下滑，就是说明书 Read Me，怎么装，怎么用，作者都写在这儿。", "zooms": [[1, 36, 224, 576, 162]], "note": "界面示意图：项目说明书 README（正式版换成真实录屏，推近到同一位置）"}, {"ch": 3, "bg": "navy", "type": "big", "emo": "留人", "sfx": "riser", "text": "但是，下载之前，有一件事你【一定要先看】。", "say": "但是……下载之前，有一件事，你一定要先看。", "big": ["下载之前", "【一定要先看】"], "bk": [1, 2]}, {"ch": 4, "type": "big", "emo": "悬念", "sfx": null, "text": "这个项目，到底【靠不靠谱】？", "big": ["【靠不靠谱】？"], "bk": [1]}, {"ch": 4, "type": "split", "emo": "平稳", "sfx": "whoosh", "sk": 1, "text": "看两个地方，就够了。", "L": ["看第 1 处", "Star 数"], "R": ["看第 2 处", "更新时间"], "mid": "+"}, {"ch": 4, "type": "fig", "fig": "repo", "emo": "平稳", "sfx": "pop", "sk": 0, "text": "第一，右上角的 Star，相当于点赞数，几千上万的【基本错不了】。", "say": "第一，右上角的 Star，相当于点赞数，几千上万的，基本错不了。", "zooms": [[0, 658, 102, 128, 42]], "note": "界面示意图：项目主页（正式版换成真实录屏，推近到同一位置）"}, {"ch": 4, "type": "fig", "fig": "repo", "emo": "平稳", "sfx": "pop", "sk": 1, "text": "第二，文件列表右边的时间，最近还在更新，说明作者【还在维护】。", "say": "第二，文件列表右边的时间，最近几个月还在更新，说明作者还在维护。", "zooms": [[1, 430, 238, 100, 186]], "note": "界面示意图：项目主页（正式版换成真实录屏，推近到同一位置）"}, {"ch": 4, "bg": "blue", "type": "big", "emo": "紧张", "sfx": "alert", "sk": 2, "text": "Star 很少，又好久没更新的，里面的 .exe 就【别乱点】了。", "say": "Star 很少，又好久没更新的，里面的 E X E，就别乱点了。", "big": ["Star 少 + 不更新", "= 【别乱点】"], "bk": [1, 2]}, {"ch": 5, "type": "big", "emo": "悬念", "sfx": null, "text": "那好项目，去【哪儿找】？", "big": ["好项目", "去【哪儿找】？"], "bk": [0, 1]}, {"ch": 5, "type": "type", "emo": "平稳", "sfx": "pop", "sk": 1, "text": "打开【github.com/trending】。", "say": "打开 github 点 com，斜杠，trending。", "url": "github.com/trending", "hold": 1.2, "why": "地址栏打字：让小白看清要输入什么；打完多停一下，确保单镜不少于 2.5 秒"}, {"ch": 5, "type": "fig", "fig": "trending", "emo": "爽点", "sfx": "ding", "sk": 1, "text": "这就是 GitHub 的热搜榜，今天大家都在看什么，【一目了然】。", "zooms": [[0, 180, 110, 440, 60], [1, 612, 252, 160, 232]], "note": "界面示意图：热门榜 Trending（正式版换成真实录屏，推近到同一位置）"}, {"ch": 5, "type": "fig", "fig": "star", "emo": "平稳", "sfx": "pop", "sk": 1, "text": "看到喜欢的，点 Star 收藏，以后点头像【Your stars】，随时找回来。", "say": "看到喜欢的，点一下 Star 收藏，以后点头像，Your stars，随时找回来。", "zooms": [[1, 52, 212, 256, 68], [2, 482, 228, 276, 40]], "note": "界面示意图：Star 收藏与 Your stars（正式版换成真实录屏，推近到同一位置）"}, {"ch": 6, "type": "recap", "emo": "总结", "sfx": null, "text": "总结一下：找项目看热搜榜，下载先看 Releases，不会用就看 Read Me。", "say": "好，总结一下：找项目，看热搜榜；下载，先看 Releases；不会用，就看 Read Me。", "items": [["找项目", "热搜榜 Trending"], ["下载", "先看 Releases"], ["不会用", "看 Read Me"]], "popEach": 1}, {"ch": 6, "type": "host", "emo": "互动", "sfx": "ding", "sk": 2, "ck": 1, "text": "你想让我下一期，用 GitHub 上的哪个神器？【评论区】告诉我。", "say": "你想让我下一期，用 GitHub 上的哪个神器？评论区告诉我。", "card": "下期用哪个神器？<br>【评论区】告诉我"}, {"ch": 6, "bg": "blue", "type": "cta", "emo": "引导", "sfx": "ding", "sk": 1, "hold": 1.8, "text": "关注苏同学玩AI，带你把 AI 工具，真正【用起来】。", "say": "关注苏同学玩AI，带你把 AI 工具，真正用起来。", "q": "苏同学玩AI", "btn": "+ 关注"}];
+const RENDER=/[?&]render/.test(location.search);
+if(RENDER)document.body.classList.add('render');
+
+const CH=CFG.chapters,CHBG=CFG.chbg||CH.map((_,i)=>['navy','tint','white','tint','warm','white','tint'][i%7]);
+const BGN={white:'白底 + 淡点阵',tint:'浅蓝底 + 淡点阵',warm:'浅暖黄底 + 淡点阵',blue:'整屏强调色底（反色）',navy:'深蓝底（反色）'};
+const TYPE={big:'大字卡',foot:'真实素材',stat:'数据',ui:'界面占位特写',host:'主持人出镜',split:'对比分屏',meme:'表情包',years:'时间轴',chart:'增长曲线',cta:'收尾引导',converge:'汇聚示意',boxes:'卡片墙',commits:'记录卡 + 时间线',push:'传输示意',store:'图标墙',type:'地址栏输入',fig:'界面特写（推近 + 红框）',three:'要点卡',recap:'总结卡',factcheck:'纠错卡（划掉 → 正确答案）',reveal:'悬念卡（问号 → 逐个揭晓）',counter:'滚动计数',linechart:'折线图（画线 + 大号涨跌）',doc:'原文高亮',quote:'引语卡'};
+const SFXN={riser:'上升音（铺悬念）',impact:'先静音，再一声重低音「咚」',whoosh:'「嗖」',ding:'「叮」',pop:'轻「啵」',boing:'卡通「嘣」',hit:'「嗖」+ 重击',alert:'两声短促提示音（警示）'};
+const COLORS=['#2f6bff','#22b07d','#ff7a45','#a259ff','#ffb020','#18202e','#00a3c4','#e5484d'];
+
+const $=id=>document.getElementById(id);
+const stage=$('stage'),sub=$('sub'),chap=$('chap');
+if(CFG.style==='dark')stage.classList.add('dark');
+const hl=t=>String(t).replace(/【(.+?)】/g,'<span class="kw">$1</span>');
+const plain=t=>String(t).replace(/[【】]/g,'');
+const weight=s=>{const p=plain(s);return (p.match(/[一-鿿]/g)||[]).length+(p.match(/[A-Za-z0-9.]+/g)||[]).length*1.6;};
+const chunks=t=>t.split(/(?<=[，。？！；…：])/).map(x=>x.trim()).filter(x=>weight(x)>0);
+const ph=(tag,t,img)=>`<div class="ph">${img?`<img src="${img}" alt="">`:''}<span class="ph-tag">${tag}</span><span class="ph-t">${t}</span></div>`;
+$('ttl').textContent=CFG.title||'';$('nt').textContent=CFG.note||'';document.title=CFG.title||document.title;
+$('cvh').innerHTML=hl(CFG.cover||CFG.title||'');$('cvp').textContent=CFG.coverSub||'';
+
+function chartSVG(s){
+  const lb=Object.assign({y:'',x0:'',x1:'',point:'',note:''},s.labels||{});let d='';
+  for(let j=0;j<=60;j++){const x=j/60,y=(Math.exp(5*x)-1)/(Math.exp(5)-1);d+=(j?'L':'M')+(60+x*880).toFixed(1)+' '+(400-y*360).toFixed(1);}
+  return `<svg viewBox="0 0 1000 440"><line x1="60" y1="400" x2="960" y2="400" stroke="#c9d3e6" stroke-width="3"/><line x1="60" y1="40" x2="60" y2="400" stroke="#c9d3e6" stroke-width="3"/><text x="74" y="62" font-size="22" fill="#6b7690" font-weight="700">${lb.y}</text><text x="60" y="434" font-size="24" fill="#6b7690" font-weight="700">${lb.x0}</text><text x="960" y="434" font-size="24" fill="#6b7690" font-weight="700" text-anchor="end">${lb.x1}</text><path class="curve" d="${d}" pathLength="1" fill="none" stroke="#2f6bff" stroke-width="8" stroke-linecap="round" stroke-dasharray="1"/><g class="bounce" data-k="${s.pk!=null?s.pk:2}"><circle cx="817" cy="223" r="15" fill="#2f6bff"/><circle cx="817" cy="223" r="30" fill="none" stroke="#2f6bff" stroke-width="3" opacity=".5"/><text x="785" y="196" font-size="42" font-weight="900" fill="#18202e" class="t1" text-anchor="end">${lb.point}</text><text x="785" y="236" font-size="22" fill="#6b7690" text-anchor="end">${lb.note}</text></g></svg>`;
+}
+const sideHTML=(o,cls,k)=>`<div class="side ${cls}" data-k="${k}">${Array.isArray(o)?`<span class="l">${o[0]}</span><span class="v${/^[-−]/.test(o[1])?' neg':''}">${hl(o[1])}</span>`:`<span class="l">${o.l}</span>${ph('素材',o.ph,o.img)}`}</div>`;
+
+function sceneHTML(s){
+  switch(s.type){
+    case 'big': return `<div class="big ${s.acc?'acc':''}">${s.big.map((l,j)=>{const sm=l[0]==='~';return `<div class="${sm?'sm':''}" data-k="${s.bk?s.bk[j]:j}">${hl(sm?l.slice(1):l)}</div>`;}).join('')}</div>`;
+    case 'foot': return `<div class="fill" data-k="0">${ph(s.tag||'素材',s.asset,s.img)}${s.cap?`<span class="cap">${s.cap}</span>`:''}</div>`;
+    case 'stat': return `<div class="stat"><div class="lab" data-k="0">${s.lab}</div><div class="num" data-k="1">${s.num}</div>${s.src?`<div class="src" data-k="1">${s.src}</div>`:''}</div>`;
+    case 'ui': return `<div class="ui" data-k="0"><div class="ph"><div class="bar"><i></i><i></i><i></i></div><span class="ph-tag">${s.tag||'录屏'}</span><span class="ph-t">${s.asset}</span><div class="zb">${s.zoom}</div></div></div>`;
+    case 'host': return `<div class="host"><div data-k="0">${ph('主持人位',CFG.host||'主持人形象<br>（可替换）',CFG.hostImg)}</div><div class="card" data-k="${s.ck||0}">${hl(s.card)}</div></div>`;
+    case 'split': return `<div class="split">${sideHTML(s.L,'l',0)}<div class="vs" data-k="0">${s.mid||'VS'}</div>${sideHTML(s.R,'r',1)}${s.src?`<div class="src abs" data-k="1">${s.src}</div>`:''}</div>`;
+    case 'meme': return `<div class="meme bounce" data-k="${s.mk||0}">${ph('表情包',s.asset,s.img)}</div>`;
+    case 'years': return `<div class="years">${s.years.map((y,j,a)=>`<div class="yr ${j===a.length-1?'now':''}" data-k="${j-1}">${ph('素材',(s.yearAssets&&s.yearAssets[j])||y)}<b>${y}</b></div>`).join('')}</div>`;
+    case 'chart': return `<div class="chart">${chartSVG(s)}</div>`;
+    case 'cta': return `<div class="cta"><div class="q" data-k="${s.qk!=null?s.qk:0}">${hl(s.q)}</div><div class="btn bounce" data-k="${s.btk!=null?s.btk:1}">${s.btn}</div></div>`;
+    case 'converge': return `<div class="cv"><div class="cvr">${(s.items||[]).slice(0,3).map((n,j)=>`<div class="app shadow" data-k="0"><i style="background:${COLORS[j]}"></i><b>${n}</b><span>${s.btnText||'下载'}</span></div>`).join('')}</div><div class="cvr">${[0,1,2].map(()=>`<div class="arr" data-k="${s.tk||3}">↓</div>`).join('')}</div><div class="pill bounce" data-k="${s.tk||3}">${s.target}</div></div>`;
+    case 'boxes': return `<div class="bx">${(s.items||[]).slice(0,8).map((n,j)=>`<div class="rc" data-k="${j<4?0:1}"><i></i>${n}</div>`).join('')}<div class="bxl" data-k="2">${hl(s.label||'')}</div></div>`;
+    case 'commits': return `<div class="cm"><div class="tl">${(s.history||[]).map(r=>`<div data-k="3"><b>${r[0]}</b>${r[1]}</div>`).join('')}</div><div class="cc shadow"><span class="tag bounce" data-k="4">${s.tag}</span>${(s.rows||[]).map((r,j)=>`<div class="cr" data-k="${j}"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div></div>`;
+    case 'push': return `<div class="ps"><div class="lap" data-k="0"><div class="scr">${s.screen||''}</div><div class="base"></div><span class="cap2">${s.from}</span></div><div class="trk"><div class="ln"></div><div class="lb2" data-k="1">${s.label}</div><div class="pk">${s.packet}</div></div><div class="cloud shadow" data-k="0"><b>${s.to}</b><em data-k="2">${s.ver||''}</em><div class="users" data-k="2"><i></i><i></i><i></i><span>${s.users||''}</span></div></div></div>`;
+    case 'store': return `<div class="st">${(s.items||[]).slice(0,8).map((a,j)=>`<div class="tile shadow" data-k="1"><i style="background:${COLORS[j%8]}"></i><b>${a}</b>${s.badge?`<span class="free bounce" data-k="2">${s.badge}</span>`:''}</div>`).join('')}</div>`;
+    case 'type': return `<div class="ty"><div class="ub shadow" data-k="0"><i></i><span class="url"></span><em></em></div><div class="enter bounce" data-k="${s.sk}">回车 ↵</div></div>`;
+    case 'fig': {const [W,H]=s.size||[800,500];
+      const ov=`<svg class="hzl" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s.zooms.map((z,j)=>`<rect class="hz" x="${z[1]}" y="${z[2]}" width="${z[3]}" height="${z[4]}" rx="8" fill="none" stroke="${s.warn?'#d97706':'#e5484d'}" stroke-width="4" vector-effect="non-scaling-stroke"${s.warn?' stroke-dasharray="10 7"':''} opacity="0"/>`).join('')}</svg>`;
+      const body=s.img?`<img src="${s.img}" alt="">`:(s.svg||(window.FIGS[s.fig]?window.FIGS[s.fig]():ph('界面',s.fig||'')));
+      return `<div class="figw" data-k="-1"><div class="figi" style="aspect-ratio:${W}/${H}">${body}${ov}</div></div>`;}
+    case 'three': return `<div class="th"><h4 data-k="0">${hl(s.title)}</h4><div class="thr">${s.items.map(r=>`<div class="shadow" data-k="1"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div></div>`;
+    case 'factcheck': return `<div class="fc">${s.tag?`<div class="fct" data-k="0">${s.tag}</div>`:''}<div class="fcw" data-k="0">${hl(s.wrong)}<i class="ln"></i><span class="x">✕</span></div><div class="fcr" data-k="${s.rk!=null?s.rk:2}">${hl(s.right)}${s.rightSub?`<small>${s.rightSub}</small>`:''}</div></div>`;
+    case 'reveal': {const n=s.items.length,done=s.done||0;
+      return `<div class="rv" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${s.items.map((it,j)=>{const st=j<done?'dim':(j===s.reveal?'tgt':'');const showLb=j<done;
+        return `<div class="rvc ${st}" data-k="0" data-j="${j}"><span class="n">${String(j+1).padStart(2,'0')}</span><span class="q">?</span>${j===s.reveal?'<i class="ring"></i>':''}${(j<done||j===s.reveal)?`<div class="lb"${showLb?'':' style="opacity:0"'}><b>${it[0]}</b>${it[1]?`<span>${it[1]}</span>`:''}</div>`:''}</div>`;}).join('')}</div>`;}
+    case 'counter': return `<div class="ctr">${s.lab?`<div class="lab" data-k="0">${s.lab}</div>`:''}<div class="box" data-k="0"><span class="num">${s.prefix||''}0</span>${s.suffix?`<span class="suf bounce" data-k="${s.sfk!=null?s.sfk:1}">${s.suffix}</span>`:''}</div>${s.note2?`<div class="sub2" data-k="${s.sfk!=null?s.sfk:1}">${s.note2}</div>`:''}</div>`;
+    case 'linechart': {const d=s.data||[1,2,3],mn=Math.min(...d),mx=Math.max(...d);
+      const pts=d.map((v,j)=>`${(j/(d.length-1)*1000).toFixed(1)},${(360-(v-mn)/((mx-mn)||1)*320).toFixed(1)}`).join(' ');
+      const down=d[d.length-1]<d[0];const col=s.color||(down?'#e5484d':'#22a06b');
+      return `<div class="lc" data-k="-1"><div class="tt">${s.title||''}</div><svg viewBox="0 0 1000 400" preserveAspectRatio="none"><polyline class="area" points="0,400 ${pts} 1000,400" fill="${col}" opacity="0"/><polyline class="curve" points="${pts}" pathLength="1" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="1" vector-effect="non-scaling-stroke"/></svg>${s.delta?`<div class="delta ${down?'':'up'} bounce" data-k="${s.dk!=null?s.dk:1}">${s.delta}</div>`:''}</div>`;}
+    case 'doc': return `<div class="doc" data-k="-1"><div class="org">${s.org||''}</div><div class="t">${s.docTitle||''}${(s.hl||[]).filter(x=>x[1]===-1).map(x=>`<i class="hlb" data-h="${x[0]}"></i>`).join('')}</div>${(s.lines||[]).map((l,j)=>`<p>${l}${(s.hl||[]).filter(x=>x[1]===j).map(x=>`<i class="hlb" data-h="${x[0]}"></i>`).join('')}</p>`).join('')}</div>`;
+    case 'quote': return `<div class="qt" data-k="0">${s.tag?`<span class="tg">${s.tag}</span>`:''}<div class="w">${hl(s.quote)}</div>${s.by?`<div class="by">${s.by}</div>`:''}</div>`;
+    case 'recap': return `<div class="rp">${s.items.map((r,j)=>`<div class="shadow" data-k="${j+1}"><b>${r[0]}</b><i>→</i><span>${r[1]}</span></div>`).join('')}</div>`;
+  }
+  return `<div class="big">${hl(s.text)}</div>`;
+}
+
+/* ---------- 时间表：逐句时长（有配音时按真实时长，没有时按每秒 4.3 字估） ---------- */
+let t=0.4,prevCh=-1;
+S.forEach((s,i)=>{
+  if(i>0&&s.ch!==prevCh){s.wipe=t;t+=0.7;s.vis=t-0.35;}else s.vis=t;
+  s.start=t;
+  s.d0=(s.sfx==='impact'&&s.sk==null)?0.3:0;
+  const parts=chunks(s.text);
+  let durs=parts.map(x=>Math.max(0.9,weight(x)/4.3+0.28));
+  if(s.dur){const tot=durs.reduce((a,b)=>a+b,0);durs=durs.map(d=>d*s.dur/tot);}
+  let c=t+s.d0;
+  s.voiceAt=c;
+  s.cs=parts.map((x,j)=>{const o={t:c,txt:x};c+=durs[j];return o;});
+  s.end=c+(s.hold!=null?s.hold:0.2);
+  t=s.end;prevCh=s.ch;
+});
+const TOTAL=t+0.6;
+const appearAt=(s,k)=>k<0?s.vis:(k<s.cs.length?s.cs[k].t:s.cs[s.cs.length-1].t+(k-s.cs.length+1)*0.35);
+
+/* ---------- 音效（预览用浏览器合成；成片由 render.py 换成音效文件） ---------- */
+let ac=null,master=null,noise=null,soundOn=true;
+function ensureAudio(){
+  try{
+    if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0.5;master.connect(ac.destination);
+      noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=Math.random()*2-1;}
+    if(ac.state==='suspended')ac.resume();
+  }catch(e){ac=null;}
+}
+function env(g,t0,peak,att,dec){g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+att);g.gain.exponentialRampToValueAtTime(0.0001,t0+att+dec);}
+function nz(t0,dur,type,f0,f1,peak,att){const s=ac.createBufferSource();s.buffer=noise;const f=ac.createBiquadFilter();f.type=type;f.Q.value=1.1;f.frequency.setValueAtTime(f0,t0);f.frequency.exponentialRampToValueAtTime(f1,t0+dur);const g=ac.createGain();env(g,t0,peak,att,dur-att);s.connect(f).connect(g).connect(master);s.start(t0);s.stop(t0+dur+0.05);}
+function tone(t0,dur,type,f0,f1,peak,att){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dur);const g=ac.createGain();env(g,t0,peak,att,dur-att);o.connect(g).connect(master);o.start(t0);o.stop(t0+dur+0.05);return o;}
+function sfx(name){
+  if(RENDER||!ac||!soundOn||!name)return;
+  const n=ac.currentTime+0.01;
+  if(name==='whoosh')nz(n,0.42,'bandpass',300,2600,0.5,0.15);
+  if(name==='impact'){tone(n,0.7,'sine',140,38,0.9,0.01);nz(n,0.18,'lowpass',900,200,0.4,0.005);}
+  if(name==='hit'){nz(n,0.3,'bandpass',300,2600,0.45,0.12);tone(n+0.2,0.7,'sine',140,38,0.9,0.01);nz(n+0.2,0.18,'lowpass',900,200,0.4,0.005);}
+  if(name==='ding'){tone(n,0.9,'sine',1318,1310,0.28,0.005);tone(n,0.7,'sine',1975,1970,0.12,0.005);}
+  if(name==='riser'){nz(n,1.4,'highpass',200,5000,0.3,1.3);tone(n,1.4,'sine',220,880,0.07,1.3);}
+  if(name==='pop')tone(n,0.1,'sine',900,250,0.4,0.005);
+  if(name==='alert'){tone(n,0.1,'square',880,880,0.12,0.005);tone(n+0.16,0.1,'square',880,880,0.12,0.005);}
+  if(name==='boing'){const o=tone(n,0.5,'sine',200,420,0.35,0.01);const l=ac.createOscillator();l.frequency.value=16;const lg=ac.createGain();lg.gain.value=60;l.connect(lg).connect(o.frequency);l.start(n);l.stop(n+0.55);}
+}
+const CUES=[];
+const cue=(name,at)=>{if(!name)return;CUES.push({t:+at.toFixed(3),name});tl.call(sfx,[name],at);};
+
+/* ---------- 画面与时间线 ---------- */
+chap.innerHTML=CH.map(c=>`<span>${c}</span>`).join('');
+const tl=gsap.timeline({paused:true,onUpdate:sync,onComplete:()=>{$('play').textContent='▶ 播放';}});
+S.forEach((s,i)=>{
+  const el=document.createElement('div');s.bg=s.bg||CHBG[s.ch];
+  el.className='scene bg-'+s.bg+(s.bg==='blue'||s.bg==='navy'?' dk':'');
+  if(s.head)el.classList.add('hashead');
+  el.innerHTML=(s.bgImg?`<img class="bgimg" src="${s.bgImg}" alt="">`:'')+(s.chip?`<span class="chip">${s.chip}</span>`:'')+(s.head?`<div class="head"><b>${hl(s.head)}</b>${s.headEn?`<small>${s.headEn}</small>`:''}</div>`:'')+`<div class="cam">${sceneHTML(s)}</div>`+(s.source?`<div class="source">来源：${s.source}</div>`:'');
+  stage.insertBefore(el,chap);s.el=el;
+  gsap.set(el,{autoAlpha:0});
+  if(s.wipe!=null){
+    const w=document.createElement('div');w.className='wipe';
+    w.innerHTML=`<div><small>第 ${s.ch+1} 部分</small>${CH[s.ch]}</div>`;stage.appendChild(w);
+    tl.fromTo(w,{xPercent:-101},{xPercent:0,duration:0.35,ease:'power3.in'},s.wipe).to(w,{xPercent:101,duration:0.35,ease:'power3.out'},s.wipe+0.35);
+    cue('whoosh',s.wipe);
+  }
+  tl.set(el,{autoAlpha:1},s.vis);
+  if(i>0)tl.set(S[i-1].el,{autoAlpha:0},s.vis);
+  const cam=el.querySelector('.cam');
+  const bgi=el.querySelector('.bgimg');if(bgi)tl.fromTo(bgi,{scale:1,xPercent:0},{scale:1.06,xPercent:-1.5,duration:s.end-s.vis+0.4,ease:'none'},s.vis);
+  if(s.type==='ui'){gsap.set(cam,{transformOrigin:'66% 67%'});const zt=appearAt(s,s.zk||1);tl.to(cam,{scale:1.75,xPercent:-16,yPercent:-17,duration:0.9,ease:'power3.inOut'},zt);tl.to(el.querySelectorAll('.ph-t,.ph-tag'),{autoAlpha:0,duration:0.3},zt);}
+  else if(s.type!=='fig')tl.fromTo(cam,{scale:1},{scale:1.04,duration:s.end-s.vis,ease:'none'},s.vis);
+  const cnt={};
+  el.querySelectorAll('[data-k]').forEach(x=>{
+    const k=+x.dataset.k;const off=(cnt[k]=(cnt[k]||0)+1)-1;
+    const at=Math.max(k<0?s.vis:s.start,appearAt(s,k)+off*0.1);
+    if(x.classList.contains('bounce'))tl.fromTo(x,{autoAlpha:0,scale:0.6,transformOrigin:'50% 50%'},{autoAlpha:1,scale:1,duration:0.5,ease:'back.out(2.2)'},at);
+    else tl.fromTo(x,{autoAlpha:0,yPercent:k<0?6:18},{autoAlpha:1,yPercent:0,duration:0.42,ease:'power2.out'},at);
+    x.querySelectorAll('.kw').forEach(kw=>tl.fromTo(kw,{scale:1},{scale:1.14,duration:0.16,yoyo:true,repeat:1,ease:'power1.inOut'},at+0.4));
+    if(s.popEach)cue('pop',at);
+  });
+  if(s.type==='fig'){
+    const fi=el.querySelector('.figi');gsap.set(fi,{transformOrigin:'0 0',scale:1,xPercent:0,yPercent:0});
+    const rects=el.querySelectorAll('.hz');const [W,H]=s.size||[800,500];
+    s.zooms.forEach((z,j)=>{
+      const at=appearAt(s,z[0]);
+      const fw=Math.min(88,38.75*W/H),fh=fw*H/W;
+      const sc=Math.max(1,Math.min(2.3,0.82*Math.min(88/(z[3]/W*fw),38.75/(z[4]/H*fh))));
+      const px=(z[1]+z[3]/2)/W,py=(z[2]+z[4]/2)/H;
+      tl.to(fi,{scale:sc,xPercent:(0.5-sc*px)*100,yPercent:(0.5-sc*py)*100,duration:0.9,ease:'power3.inOut'},at);
+      if(j>0)tl.to(rects[j-1],{opacity:0,duration:0.2},at);
+      tl.fromTo(rects[j],{opacity:0,attr:{'stroke-width':12}},{opacity:1,attr:{'stroke-width':4},duration:0.45,ease:'power2.out'},at+0.75);
+    });
+  }
+  if(s.type==='factcheck'){const xk=appearAt(s,s.xk!=null?s.xk:1);const w=el.querySelector('.fcw');
+    tl.fromTo(w.querySelector('.ln'),{scaleX:0},{scaleX:1,duration:0.35,ease:'power2.out'},xk);
+    tl.fromTo(w.querySelector('.x'),{autoAlpha:0,scale:0.4},{autoAlpha:1,scale:1,duration:0.4,ease:'back.out(3)'},xk+0.2);
+    tl.to(w,{opacity:0.55,duration:0.3},xk+0.3);}
+  if(s.type==='reveal'){const tgt=el.querySelector('.rvc.tgt');if(tgt){const rt=appearAt(s,s.rvk!=null?s.rvk:1);
+    tl.fromTo(tgt.querySelector('.lb'),{opacity:0},{opacity:1,duration:0.45,ease:'power2.out'},rt);
+    tl.fromTo(tgt,{scale:1},{scale:1.05,duration:0.25,yoyo:true,repeat:1,ease:'power1.inOut'},rt);
+    tl.fromTo(tgt.querySelector('.ring'),{opacity:0},{opacity:1,duration:0.35},rt);}}
+  if(s.type==='counter'){s.cnum=el.querySelector('.ctr .num');s.ct0=appearAt(s,s.ck||0)+0.15;s.ctd=s.countDur||1.6;}
+  if(s.type==='linechart'){const lc=el.querySelector('.lc');
+    tl.fromTo(lc.querySelector('.curve'),{strokeDashoffset:1},{strokeDashoffset:0,duration:s.drawDur||2,ease:'power1.inOut'},s.start);
+    tl.fromTo(lc.querySelector('.area'),{opacity:0},{opacity:0.12,duration:0.8},s.start+(s.drawDur||2)*0.6);
+    if(s.tilt){const tt=appearAt(s,s.dk!=null?s.dk:1);gsap.set(lc,{transformPerspective:1400});tl.to(lc,{rotationY:-9,rotationX:5,scale:0.96,duration:0.8,ease:'power2.out'},tt);}}
+  if(s.type==='doc'){el.querySelectorAll('.hlb').forEach(b=>{const at=appearAt(s,+b.dataset.h);tl.fromTo(b,{opacity:0,scaleX:0.6},{opacity:1,scaleX:1,duration:0.35,ease:'power2.out',transformOrigin:'0 50%'},at);});
+    const dz=s.docZoom;if(dz){const dd=el.querySelector('.doc');tl.to(dd,{scale:dz[1]||1.35,yPercent:dz[2]||0,duration:1,ease:'power2.inOut'},appearAt(s,dz[0]));}}
+  if(s.type==='chart')tl.fromTo(el.querySelector('.curve'),{strokeDashoffset:1},{strokeDashoffset:0,duration:2.4,ease:'power2.in'},s.start);
+  if(s.type==='type'){s.sp=el.querySelector('.url');s.sp.textContent='';s.ta=appearAt(s,s.sk-1)+0.2;s.td=s.url.length*0.07;}
+  if(s.type==='push')tl.fromTo(el.querySelector('.pk'),{left:'0%',autoAlpha:0},{left:'72%',autoAlpha:1,duration:1.1,ease:'power2.inOut'},appearAt(s,1));
+  if(s.sfx)cue(s.sfx,s.sk!=null?appearAt(s,s.sk)+(s.type==='fig'?0.75:0):s.start+s.d0);
+  if(s.sfx2)cue(s.sfx2,appearAt(s,s.sk2));
+});
+tl.set({},{},TOTAL);
+
+/* ---------- 面板、镜头条、同步 ---------- */
+const strip=$('strip'),info=$('info'),seek=$('seek'),timeEl=$('time');
+seek.max=TOTAL.toFixed(2);
+strip.innerHTML=S.map((s,i)=>`<button class="chip" type="button" data-i="${i}"><b>镜 ${String(i+1).padStart(2,'0')}</b>${TYPE[s.type]||s.type}<em>${s.emo||''}</em></button>`).join('');
+const chips=[...strip.children];
+const fmt=x=>{x=Math.max(0,x);return Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');};
+let cur=-1,curSub=null;
+function showInfo(i){
+  const s=S[i];
+  info.innerHTML=`<dt>镜号</dt><dd>${String(i+1).padStart(2,'0')} / ${S.length}</dd><dt>章节</dt><dd>${CH[s.ch]}</dd><dt>画面类型</dt><dd>${TYPE[s.type]||s.type}</dd><dt>情绪</dt><dd><span class="tag">${s.emo||'—'}</span></dd><dt>背景</dt><dd>${BGN[s.bg]}</dd><dt>音效</dt><dd>${s.sfx?SFXN[s.sfx]+(s.sfx2?' → '+SFXN[s.sfx2]:''):'无（留白）'}</dd><dt>素材</dt><dd>${s.note||s.asset||'—'}</dd><dt>配音稿</dt><dd>${plain(s.say||s.text)}</dd>${s.why?`<dt>导演理由</dt><dd>${s.why}</dd>`:''}`;
+  chips.forEach((c,j)=>c.classList.toggle('on',j===i));
+  [...chap.children].forEach((c,j)=>c.classList.toggle('on',j===s.ch));
+  if(!RENDER){const c=chips[i];strip.scrollTo({left:c.offsetLeft-strip.clientWidth/2+c.clientWidth/2});}
+}
+function sync(){
+  const now=tl.time();let i=0;
+  for(const q of S)if(q.cnum){const p=Math.min(1,Math.max(0,(now-q.ct0)/q.ctd)),e=1-Math.pow(1-p,3),v=(q.from||0)+(q.to-(q.from||0))*e;
+    const txt=(q.prefix||'')+(q.decimals?v.toFixed(q.decimals):Math.round(v).toLocaleString('en-US'));if(q.cnum.textContent!==txt)q.cnum.textContent=txt;}
+  for(const q of S)if(q.sp){const n=Math.round(Math.min(1,Math.max(0,(now-q.ta)/q.td))*q.url.length);if(q.sp.textContent.length!==n)q.sp.textContent=q.url.slice(0,n);}
+  for(let j=0;j<S.length;j++)if(now>=S[j].vis)i=j;
+  const s=S[i];let txt='';
+  if(now>=s.start)for(const c of s.cs)if(now>=c.t)txt=c.txt;
+  if(txt!==curSub){curSub=txt;sub.innerHTML=txt?hl(txt.replace(/[，。；！：]+$/,'')):'';}
+  if(i!==cur){cur=i;showInfo(i);}
+  if(!RENDER){seek.value=now.toFixed(2);timeEl.textContent=fmt(now)+' / '+fmt(TOTAL);}
+}
+
+/* ---------- 渲染接口（render.py / check.py 使用） ---------- */
+window.__TOTAL=TOTAL;
+window.__CUES=CUES;
+window.__SHOTS=S.map((s,i)=>({i:i+1,vis:s.vis,start:s.start,end:s.end,voiceAt:s.voiceAt,audio:s.audio||null}));
+window.__seek=x=>{tl.seek(x,true);sync();};
+
+/* ---------- 控制 ---------- */
+const playBtn=$('play'),cover=$('cover');
+function start(){ensureAudio();cover.style.display='none';if(tl.progress()>=1)tl.restart();else tl.play();playBtn.textContent='❚❚ 暂停';}
+function toggle(){if(tl.isActive()){tl.pause();playBtn.textContent='▶ 播放';}else start();}
+$('bigplay').addEventListener('click',start);
+playBtn.addEventListener('click',toggle);
+$('restart').addEventListener('click',()=>{ensureAudio();cover.style.display='none';tl.restart();playBtn.textContent='❚❚ 暂停';});
+seek.addEventListener('input',()=>{cover.style.display='none';tl.seek(+seek.value);sync();});
+$('snd').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent='音效：'+(soundOn?'开':'关');if(soundOn)ensureAudio();});
+$('fs').addEventListener('click',()=>{try{const p=document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}catch(e){}});
+strip.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;ensureAudio();cover.style.display='none';tl.seek(S[+b.dataset.i].vis);tl.play();playBtn.textContent='❚❚ 暂停';});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();toggle();}});
+tl.seek(0);sync();showInfo(0);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# 成片和本地缓存不进仓库
+*.mp4
+*.mov
+*.webm
+*.mkv
+.env
+.env.*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

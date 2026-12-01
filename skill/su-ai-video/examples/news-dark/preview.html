@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>技法演示：暗金新闻风（对标 FT 新闻片）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* 讲解类横屏视频引擎（HTML + GSAP）。数据由 scripts/build.py 注入，不要手改本文件里的镜头。
+   风格包「清爽白蓝」：改风格只改下面 .stage 里的变量和 .bg-* 五种背景。 */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#0f1218);--ink:light-dark(#18202e,#e8ecf3);--mut:light-dark(#5f6b80,#9aa5b8);--line:light-dark(#d6dce8,#2c3340);--card:light-dark(#ffffff,#1a1f29);--or:#2f6bff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans SC',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,14px) 48px}
+h1{font-size:clamp(22px,3.2vw,34px);line-height:1.15;margin:0 0 6px;font-weight:900;text-wrap:balance}
+.note{color:var(--mut);margin:0 0 16px;font-size:15px}
+/* ===== 风格包变量 ===== */
+.stage{--acc:#2f6bff;--hi:#ffd23f;--sink:#18202e;--smut:#6b7690;--card2:#ffffff;--soft2:#f6f8fd;
+  position:relative;aspect-ratio:16/9;container-type:inline-size;overflow:hidden;background:#fff;color:var(--sink);border-radius:14px;box-shadow:0 10px 40px #1b2a4a22}
+.stage:fullscreen{border-radius:0;width:min(100vw,177.78vh);height:auto;margin:auto}
+.bg-white{background:#fff radial-gradient(#dfe6f3 1px,transparent 1.3px) 0 0/2.4cqw 2.4cqw}
+.bg-tint{background:#f2f6ff radial-gradient(#d3ddf3 1px,transparent 1.3px) 0 0/2.4cqw 2.4cqw}
+.bg-warm{background:#fff8e6 radial-gradient(#efdfb2 1px,transparent 1.3px) 0 0/2.4cqw 2.4cqw}
+.bg-blue{background:var(--acc)}
+.bg-navy{background:#18202e radial-gradient(#2b3650 1px,transparent 1.3px) 0 0/2.4cqw 2.4cqw}
+/* ===== 通用 ===== */
+.scene{position:absolute;inset:0}
+.dk{color:#fff}
+.dk .big .kw,.dk .big.acc>div:last-child,.dk .card .kw,.dk .cta .kw,.dk .stat .num,.dk .bxl .kw{color:var(--hi)}
+.dk .big .sm,.dk .stat .lab{color:#aab6d3}
+.dk .cta .btn{background:var(--hi);color:var(--sink)}
+.dk svg line{stroke:#3a4660}.dk .chart svg text{fill:#aab6d3}.dk .chart svg .t1{fill:#fff}.dk svg .curve{stroke:#5b8cff}
+.cam{position:absolute;inset:7.5cqw 6cqw 10cqw;display:flex;align-items:center;justify-content:center}
+.chap{position:absolute;top:2.2cqw;left:3cqw;display:flex;gap:.6cqw;z-index:5}
+.chap span{font-size:1.1cqw;padding:.35cqw 1cqw;border-radius:9cqw;background:#eef2fb;color:var(--smut);font-weight:700;transition:background .3s,color .3s}
+.chap span.on{background:var(--acc);color:#fff}
+.sub{position:absolute;left:50%;bottom:3cqw;transform:translateX(-50%);background:var(--sink);color:#fff;font-size:2.15cqw;font-weight:700;padding:.55cqw 1.7cqw;border-radius:.8cqw;white-space:nowrap;z-index:6;box-shadow:0 0 0 .15cqw #ffffff26}
+.sub:empty{display:none}
+.sub .kw{color:var(--hi)}
+.kw{display:inline-block}
+.shadow{box-shadow:0 .5cqw 1.8cqw #1b2a4a1f}
+.ph{position:relative;border:.22cqw dashed #b9c4da;border-radius:1.2cqw;background:repeating-linear-gradient(135deg,#f3f6fc 0 1.2cqw,#eaf0fa 1.2cqw 2.4cqw);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2cqw;gap:.8cqw;color:#5b6680;width:100%;height:100%}
+.ph-tag{font-size:1.1cqw;font-weight:700;background:#fff;border-radius:9cqw;padding:.25cqw .9cqw;color:var(--acc)}
+.ph-t{font-size:1.9cqw;font-weight:700;line-height:1.35}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:1cqw}
+.wipe{position:absolute;inset:0;background:var(--acc);z-index:8;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:6.5cqw;text-align:center;line-height:1.1}
+.wipe small{display:block;font-size:2cqw;opacity:.85;letter-spacing:.2em;margin-bottom:.8cqw}
+/* ===== 镜头类型 ===== */
+.big{text-align:center;font-weight:900;font-size:7.4cqw;line-height:1.15;letter-spacing:.02em}
+.big .kw,.big.acc>div:last-child{color:var(--acc)}
+.big .sm{font-size:2.8cqw;color:var(--smut);font-weight:700;letter-spacing:.12em;margin:.6cqw 0}
+.fill{position:relative;width:100%;height:100%}
+.cap{position:absolute;left:1.6cqw;top:1.6cqw;background:var(--acc);color:#fff;font-weight:900;font-size:1.6cqw;padding:.3cqw 1cqw;border-radius:.6cqw;z-index:1}
+.stat{text-align:center}
+.stat .lab{font-size:2.2cqw;color:var(--smut);font-weight:700}
+.stat .num{font-size:11cqw;font-weight:900;color:var(--acc);line-height:1.1}
+.src{font-size:1.1cqw;color:#8a93a8}
+.src.abs{position:absolute;left:0;right:0;bottom:-2.6cqw;text-align:center}
+.ui{width:84%;height:100%}
+.ui .ph{padding:4.4cqw 2.4cqw 2cqw;justify-content:flex-start;align-items:flex-start;text-align:left}
+.ui .ph-t{max-width:45%}
+.ui .bar{position:absolute;top:0;left:0;right:0;height:3cqw;border-bottom:.15cqw solid #d5ddeb;background:#f9fbff;border-radius:1.1cqw 1.1cqw 0 0;display:flex;align-items:center;gap:.5cqw;padding-left:1.2cqw}
+.ui .bar i{width:.8cqw;height:.8cqw;border-radius:50%;background:#c9d3e6}
+.zb{position:absolute;left:52%;top:52%;width:34%;height:30%;border:.35cqw solid var(--acc);border-radius:.8cqw;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:2.3cqw;color:var(--acc)}
+.host{display:grid;grid-template-columns:30% 1fr;gap:4cqw;width:100%;height:100%;align-items:center}
+.host>div:first-child{height:100%}
+.card,.cta .q{font-size:5.2cqw;font-weight:900;line-height:1.2}
+.card .kw,.cta .kw{color:var(--acc)}
+.split{position:relative;display:grid;grid-template-columns:1fr auto 1fr;gap:2.5cqw;width:100%;height:100%}
+.side{background:var(--soft2);color:var(--sink);border-radius:1.4cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;padding:1.6cqw;box-shadow:0 .4cqw 1.6cqw #1b2a4a14}
+.side .l{font-size:2.1cqw;color:var(--smut);font-weight:700}
+.side .v{font-size:4.6cqw;font-weight:900}
+.side.r .v{color:var(--acc)}
+.side .v.neg{color:#ff4d4f}
+.side .ph{flex:1}
+.vs{align-self:center;font-weight:900;font-size:2.2cqw;background:var(--sink);color:#fff;border-radius:50%;width:5.4cqw;height:5.4cqw;display:flex;align-items:center;justify-content:center}
+.meme{width:30cqw;height:30cqw}
+.years{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2cqw;width:100%}
+.yr .ph{height:24cqw}
+.yr b{display:block;text-align:center;font-size:3.4cqw;font-weight:900;margin-top:.8cqw}
+.yr.now .ph{border-color:var(--acc);border-style:solid}
+.yr.now b{color:var(--acc)}
+.chart{position:relative;width:100%;height:100%}
+.chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cta{text-align:center}
+.cta .btn{display:inline-block;margin-top:2.4cqw;background:var(--acc);color:#fff;font-weight:900;font-size:3cqw;padding:1cqw 3cqw;border-radius:9cqw}
+.figw{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.figi{position:relative;height:100%;max-width:100%;transform-origin:0 0}
+.figi svg,.figi img{display:block;width:100%;height:100%;font-family:'Noto Sans SC',system-ui,sans-serif;filter:drop-shadow(0 .5cqw 1.6cqw #1b2a4a26)}
+.figi .hzl{position:absolute;inset:0;width:100%;height:100%;filter:none}
+.cv{width:100%;display:flex;flex-direction:column;align-items:center;gap:2cqw}
+.cvr{display:grid;grid-template-columns:repeat(3,21cqw);gap:5cqw;text-align:center}
+.app{background:#fff;color:var(--sink);border-radius:1.4cqw;padding:1.6cqw;display:flex;flex-direction:column;align-items:center;gap:.9cqw}
+.app i,.tile i{display:block;width:5.6cqw;height:5.6cqw;border-radius:1.4cqw}
+.app b{font-size:1.8cqw}
+.app span{font-size:1.4cqw;background:var(--acc);color:#fff;border-radius:9cqw;padding:.25cqw 1.4cqw;font-weight:700}
+.arr{font-size:3.4cqw;font-weight:900;color:var(--hi);line-height:1}
+.pill{font-size:4.4cqw;font-weight:900;background:var(--hi);color:var(--sink);border-radius:9cqw;padding:.6cqw 4cqw}
+.bx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6cqw;width:100%}
+.rc{background:#fff;border:.15cqw solid #d5ddeb;border-radius:1cqw;padding:1.3cqw;display:flex;gap:1cqw;align-items:center;font-size:1.5cqw;font-weight:700;color:#0969da;white-space:nowrap;overflow:hidden}
+.rc i{width:2.2cqw;height:2.6cqw;border:.25cqw solid #8a93a8;border-radius:.4cqw;flex:none}
+.bxl{grid-column:1/-1;text-align:center;font-size:3.8cqw;font-weight:900;margin-top:1.4cqw}
+.bxl .kw{color:var(--acc)}
+.bxl small{font-size:.55em;color:var(--smut)}
+.cm{display:grid;grid-template-columns:34% 1fr;gap:4cqw;width:100%;align-items:center}
+.tl{position:relative;padding-left:3.4cqw;display:flex;flex-direction:column;gap:2cqw}
+.tl::before{content:'';position:absolute;left:1cqw;top:1cqw;bottom:1cqw;width:.3cqw;background:#c9d3e6}
+.tl div{position:relative;font-size:1.5cqw;color:var(--smut)}
+.tl div::before{content:'';position:absolute;left:-3cqw;top:.4cqw;width:1.4cqw;height:1.4cqw;border-radius:50%;background:var(--acc);border:.3cqw solid #f2f6ff}
+.tl b{color:var(--sink);display:block;font-size:1.8cqw}
+.dk .tl b{color:#fff}
+.cc{background:#fff;color:var(--sink);border-radius:1.6cqw;padding:2.6cqw 2.8cqw 2cqw;position:relative}
+.cc .tag{position:absolute;top:-2.2cqw;right:2cqw;background:var(--hi);color:var(--sink);font-weight:900;font-size:2.3cqw;padding:.5cqw 1.6cqw;border-radius:9cqw}
+.cr{display:flex;gap:2cqw;padding:1.2cqw 0;border-bottom:.15cqw solid #e6ebf4;font-size:2.3cqw;align-items:baseline}
+.cr:last-child{border:0}
+.cr span{color:var(--smut);width:11cqw;flex:none;font-size:1.9cqw}
+.cr b{font-weight:900}
+.ps{display:grid;grid-template-columns:22cqw 1fr 24cqw;align-items:center;width:100%;gap:2cqw}
+.lap{display:flex;flex-direction:column;align-items:center;gap:1cqw}
+.scr{width:18cqw;height:11cqw;background:var(--sink);border-radius:1cqw;border:.6cqw solid #2a3448;display:flex;align-items:center;justify-content:center;color:#7ee787;font-family:ui-monospace,Menlo,monospace;font-size:1.5cqw}
+.base{width:22cqw;height:1.2cqw;background:#c9d3e6;border-radius:0 0 1cqw 1cqw;margin-top:-1cqw}
+.cap2{font-size:1.8cqw;font-weight:700;color:#5b6680}
+.trk{position:relative;height:12cqw}
+.trk .ln{position:absolute;left:0;right:0;top:50%;border-top:.4cqw dashed #9fb3da}
+.trk .lb2{position:absolute;left:0;right:0;top:0;text-align:center;font-size:2.6cqw;font-weight:900;color:var(--acc)}
+.pk{position:absolute;top:calc(50% - 2cqw);left:0;background:var(--acc);color:#fff;font-weight:900;font-size:1.7cqw;padding:.6cqw 1.4cqw;border-radius:.8cqw;white-space:nowrap}
+.cloud{background:#fff;color:var(--sink);border-radius:3cqw;padding:2.2cqw;text-align:center}
+.cloud b{font-size:3.6cqw;font-weight:900;display:block}
+.cloud em{font-style:normal;background:#e6f0ff;color:var(--acc);font-weight:700;font-size:1.6cqw;padding:.3cqw 1.2cqw;border-radius:9cqw;display:inline-block}
+.users{display:flex;gap:1cqw;justify-content:center;align-items:center;margin-top:1.4cqw;font-size:1.6cqw;color:#5b6680}
+.users i{width:3.4cqw;height:3.4cqw;border-radius:50%;background:#bcd3f5;display:block}
+.st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2cqw;width:100%}
+.tile{position:relative;background:#fff;color:var(--sink);border-radius:1.6cqw;padding:1.6cqw;display:flex;flex-direction:column;align-items:center;gap:.9cqw}
+.tile b{font-size:1.7cqw}
+.free{position:absolute;top:-1.2cqw;right:-1cqw;background:var(--hi);color:var(--sink);font-weight:900;font-size:1.5cqw;padding:.3cqw 1.1cqw;border-radius:9cqw}
+.ty{display:flex;flex-direction:column;align-items:center;width:100%}
+.ub{width:82%;background:#fff;border:.25cqw solid #c9d3e6;border-radius:9cqw;padding:1.8cqw 3cqw;display:flex;align-items:center;gap:1.6cqw}
+.ub i{width:1.8cqw;height:1.8cqw;border-radius:50%;background:#28c840;flex:none}
+.ub span{font-size:4.2cqw;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--sink);white-space:nowrap}
+.ub em{width:.35cqw;height:4.6cqw;background:var(--acc);animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.enter{margin-top:3cqw;background:var(--sink);color:#fff;font-weight:900;font-size:2.4cqw;padding:.8cqw 2.6cqw;border-radius:.8cqw}
+.th{text-align:center;width:100%}
+.th h4{margin:0 0 3cqw;font-size:6cqw;font-weight:900;line-height:1.1}
+.th h4 .kw{color:var(--acc)}
+.thr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3cqw}
+.thr div,.rp div{background:#fff;color:var(--sink);border-radius:1.6cqw;padding:2cqw}
+.thr b{display:block;font-size:3.2cqw;font-weight:900;color:var(--acc)}
+.thr span{font-size:1.9cqw;color:var(--smut);font-weight:700}
+.rp{display:flex;flex-direction:column;gap:1.8cqw;width:74%}
+.rp div{display:grid;grid-template-columns:15cqw 5cqw 1fr;align-items:center;padding:1.5cqw 2.6cqw}
+.rp b{font-size:2.8cqw;font-weight:900}
+.rp i{font-style:normal;color:var(--acc);font-size:3cqw;font-weight:900}
+.rp span{font-size:2.8cqw;font-weight:900;color:var(--acc)}
+.cover{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqw;background:#18202ef2;color:#fff;padding:4cqw}
+.cover h2{font-size:4.6cqw;font-weight:900;margin:0;text-align:center;line-height:1.2}
+.cover h2 .kw{color:var(--hi)}
+.cover p{font-size:1.5cqw;color:#aab6d3;margin:0}
+.cover button{font:900 2.2cqw 'Noto Sans SC',sans-serif;padding:1.1cqw 3.2cqw;border-radius:9cqw;background:var(--acc);color:#fff;border:0;cursor:pointer}
+/* ===== 常驻信息层：栏目标签 / 段落标题 / 来源 / 底图 ===== */
+.bgimg{position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;filter:brightness(.38) blur(.25cqw) saturate(.9)}
+.chip{position:absolute;top:5.2cqw;left:3cqw;z-index:4;font-size:1.15cqw;font-weight:900;padding:.3cqw .9cqw;border-radius:.4cqw;border:.12cqw solid currentColor;letter-spacing:.06em;color:var(--acc)}
+.head{position:absolute;top:3.4cqw;left:0;right:0;text-align:center;z-index:3}
+.head b{display:block;font-size:2.6cqw;font-weight:900;letter-spacing:.04em}
+.head small{display:block;font-size:.95cqw;letter-spacing:.3em;color:var(--smut);text-transform:uppercase;margin-top:.2cqw}
+.hashead .cam{top:11cqw}
+.source{position:absolute;left:3cqw;bottom:1.2cqw;font-size:.95cqw;color:var(--smut);z-index:4;opacity:.8}
+/* ===== 新镜头：纠错 / 悬念卡 / 计数器 / 折线图 / 原文高亮 / 引语卡 ===== */
+.fc{width:70%;display:flex;flex-direction:column;gap:2.4cqw}
+.fcw,.fcr{position:relative;border-radius:1.2cqw;padding:2.2cqw 3cqw;text-align:center;font-weight:900;font-size:3.8cqw}
+.fcw{background:var(--soft2);border:.18cqw solid #c9d3e6}
+.fcw .ln{position:absolute;left:6%;right:6%;top:50%;height:.4cqw;background:#e5484d;transform-origin:0 50%;border-radius:1cqw}
+.fcw .x{position:absolute;right:-1.8cqw;top:-1.8cqw;width:4.2cqw;height:4.2cqw;border-radius:50%;background:#e5484d;color:#fff;font-size:2.6cqw;display:flex;align-items:center;justify-content:center}
+.fcr{background:#fff;border:.25cqw solid var(--acc);color:var(--acc)}
+.fcr small{display:block;font-size:1.6cqw;color:var(--smut);margin-top:.6cqw;font-weight:700}
+.fct{font-size:1.2cqw;font-weight:900;letter-spacing:.2em;color:var(--smut);text-align:center}
+.rv{display:grid;gap:2cqw;width:100%}
+.rvc{position:relative;border-radius:1.4cqw;background:var(--soft2);border:.18cqw solid #d5ddeb;padding:2cqw;min-height:15cqw;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden}
+.rvc .n{position:absolute;left:1.4cqw;top:.8cqw;font-size:3.6cqw;font-weight:900;font-style:italic;color:#c9d3e6}
+.rvc .q{font-size:5cqw;font-weight:900;color:#c9d3e6}
+.rvc .lb{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2cqw;background:inherit}
+.rvc .lb b{font-size:3cqw;font-weight:900;color:var(--acc)}
+.rvc .lb span{font-size:1.5cqw;color:var(--smut);margin-top:.6cqw;font-weight:700}
+.rvc .ring{position:absolute;inset:-.18cqw;border:.28cqw solid var(--acc);border-radius:1.4cqw;opacity:0;pointer-events:none;box-shadow:0 0 2.4cqw color-mix(in srgb,var(--acc) 35%,transparent)}
+.rvc.dim{opacity:.55}
+.ctr{text-align:center}
+.ctr .lab{font-size:2.2cqw;font-weight:700;color:var(--smut);margin-bottom:1cqw}
+.ctr .box{display:inline-flex;align-items:baseline;gap:1.2cqw;background:var(--soft2);border-radius:1.4cqw;padding:1.2cqw 3cqw;border:.18cqw solid #d5ddeb}
+.ctr .num{font-size:9cqw;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.ctr .suf{font-size:3.4cqw;font-weight:900;color:var(--acc)}
+.ctr .sub2{font-size:1.5cqw;color:var(--smut);margin-top:1.2cqw}
+.lc{position:relative;width:86%;height:100%;border-radius:1.4cqw;background:var(--soft2);border:.18cqw solid #d5ddeb;padding:2cqw 2.4cqw}
+.lc .tt{font-size:2cqw;font-weight:900;text-align:center}
+.lc svg{position:absolute;left:3%;right:3%;top:20%;bottom:8%;width:94%;height:72%;overflow:visible}
+.lc .delta{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:9cqw;font-weight:900;font-style:italic;color:#e5484d;text-shadow:0 .4cqw 2cqw #e5484d55}
+.lc .delta.up{color:#22a06b;text-shadow:0 .4cqw 2cqw #22a06b55}
+.doc{width:62%;height:100%;background:#fff;color:#1f2328;border-radius:.8cqw;padding:2.2cqw 2.6cqw;box-shadow:0 .8cqw 2.4cqw #0000002e;overflow:hidden;font-family:Arial,'Noto Sans SC',sans-serif}
+.doc .org{font-size:1.1cqw;font-weight:700;color:#57606a;margin-bottom:.8cqw}
+.doc .t{font-size:2cqw;font-weight:700;line-height:1.3;margin-bottom:1cqw;position:relative}
+.doc p{position:relative;font-size:1.15cqw;line-height:1.55;margin:0 0 .5cqw;color:#3a3f45}
+.doc .hlb{position:absolute;inset:-.25cqw -.5cqw;border:.22cqw solid #f08c2b;background:#ffd23f40;border-radius:.3cqw}
+.qt{position:relative;width:72%;border-radius:1.4cqw;border:.2cqw solid var(--acc);padding:3cqw 4cqw;text-align:center;background:var(--soft2)}
+.qt::before{content:'“';position:absolute;left:2cqw;top:-.6cqw;font-size:8cqw;font-weight:900;color:var(--acc);opacity:.5;line-height:1}
+.qt .tg{position:absolute;left:2.4cqw;top:-1.2cqw;font-size:1.1cqw;font-weight:900;background:var(--acc);color:#fff;padding:.2cqw .9cqw;border-radius:.4cqw}
+.qt .w{font-size:3.4cqw;font-weight:900;line-height:1.35}
+.qt .w .kw{color:var(--acc)}
+.qt .by{font-size:1.5cqw;color:var(--smut);margin-top:1.2cqw;font-weight:700}
+/* ===== 风格包「暗金新闻」：config.style = "dark"。琥珀金 = 重点/正面，红 = 下跌/危险 ===== */
+.stage.dark{--acc:#f5b841;--hi:#f5b841;--sink:#0b0e14;--smut:#8d97ab;--soft2:#151b27;background:#0b0e14;color:#fff}
+.dark .bg-white,.dark .bg-tint,.dark .bg-warm{background:radial-gradient(ellipse at 50% 38%,#1b2433 0%,#0b0e14 72%)}
+.dark .bg-navy{background:radial-gradient(ellipse at 50% 40%,#131a26 0%,#05070b 75%)}
+.dark .bg-blue{background:radial-gradient(ellipse at 50% 40%,#3b1612 0%,#0b0e14 75%)}
+.dark .scene{color:#fff}
+.dark .big{font-style:italic}
+.dark .big .kw,.dark .big.acc>div:last-child,.dark .card .kw,.dark .cta .kw,.dark .th h4 .kw,.dark .qt .w .kw,.dark .bxl .kw{color:var(--acc)}
+.dark .big .sm,.dark .stat .lab{color:var(--smut)}
+.dark .chap span{background:#ffffff14;color:#8d97ab}
+.dark .chap span.on{background:var(--acc);color:#1a1205}
+.dark .sub{background:none;box-shadow:none;font-style:italic;text-shadow:0 .15cqw .5cqw #000,0 0 .2cqw #000}
+.dark .app,.dark .tile,.dark .cc,.dark .cloud,.dark .thr div,.dark .rp div,.dark .side,.dark .rc,.dark .ub,.dark .fcr{background:#151b27;color:#fff;border-color:#2c3648}
+.dark .fcw,.dark .rvc,.dark .ctr .box,.dark .lc,.dark .qt{border-color:#2c3648}
+.dark .fcr{border-color:var(--acc);color:var(--acc)}
+.dark .rvc .n,.dark .rvc .q{color:#3a4458}
+.dark .ub span,.dark .tl b,.dark .cr b{color:#fff}
+.dark .ph{background:repeating-linear-gradient(135deg,#141a25 0 1.2cqw,#10151e 1.2cqw 2.4cqw);border-color:#2c3648;color:#8d97ab}
+.dark .ph-tag{background:#1e2635}
+.dark .rc{color:#7fb0ff}
+.dark .vs{background:var(--acc);color:#1a1205}
+.dark .wipe{background:#0b0e14;color:#fff}
+.dark .wipe small{color:var(--acc)}
+.dark .cv .pill,.dark .free,.dark .cc .tag{background:var(--acc);color:#1a1205}
+.dark .cta .btn{background:var(--acc);color:#1a1205}
+.dark .head small{color:#6f7a90}
+.dark .chart svg text{fill:#8d97ab}.dark .chart svg .t1{fill:#fff}
+/* ===== 播放页外壳 ===== */
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 22px}
+.ctrl button{min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px 'Noto Sans SC',sans-serif;cursor:pointer}
+.ctrl button.main{background:var(--or);border-color:var(--or);color:#fff;min-width:88px}
+.ctrl button:focus-visible,.chip:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.ctrl input{flex:1 1 220px;accent-color:var(--or);height:44px}
+.time{font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap;font-size:15px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.panel h3{margin:0 0 12px;font-size:17px}
+dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:7px 14px;margin:0}
+dt{color:var(--mut)}dd{margin:0;font-weight:700}
+dd .tag{display:inline-block;background:var(--or);color:#fff;border-radius:99px;padding:0 10px;font-size:14px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px}
+.chip{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:14px 'Noto Sans SC',sans-serif;cursor:pointer;text-align:left}
+.chip b{font-size:13px;color:var(--mut)}
+.chip em{font-style:normal;color:var(--or);font-size:13px;font-weight:700}
+.chip.on{border-color:var(--or);box-shadow:0 0 0 2px var(--or) inset}
+@media(max-width:600px){.ctrl input{order:5;flex-basis:100%}dl{grid-template-columns:4.5em minmax(0,1fr)}}
+/* ===== 渲染模式（?render=1）：只留 16:9 画面 ===== */
+body.render{background:#000}
+body.render .wrap{max-width:none;padding:0}
+body.render h1,body.render .note,body.render .ctrl,body.render .panel,body.render .strip,body.render .cover{display:none}
+body.render .stage{position:fixed;inset:0;width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;box-shadow:none}
+body.render .ub em{animation:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="ttl"></h1>
+  <p class="note" id="nt"></p>
+  <div class="stage" id="stage">
+    <div class="chap" id="chap"></div>
+    <div class="sub" id="sub"></div>
+    <div class="cover" id="cover"><h2 id="cvh"></h2><p id="cvp"></p><button id="bigplay" type="button">▶ 播放样片</button></div>
+  </div>
+  <div class="ctrl">
+    <button class="main" id="play" type="button">▶ 播放</button>
+    <button id="restart" type="button" aria-label="从头播放">↺</button>
+    <span class="time" id="time">0:00 / 0:00</span>
+    <input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="进度">
+    <button id="snd" type="button">音效：开</button>
+    <button id="fs" type="button">全屏</button>
+  </div>
+  <div class="panel"><h3>当前镜头（分镜表里的这一行）</h3><dl id="info"></dl></div>
+  <div class="strip" id="strip"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+window.FIGS=window.FIGS||{};
+
+</script>
+<script>
+{
+const CFG={"title": "技法演示：暗金新闻风（对标 FT 新闻片）", "note": "内容取自对标片，只用来演示镜头语言和导演理由，不要直接发布。底图位置留空，正式做时给每镜配压暗的实拍（bgImg）。", "cover": "黄仁勋又回英伟达了<br>【11 天极限反转】", "coverSub": "技法演示 · 暗金新闻风", "style": "dark", "chapters": ["钩子", "纠错", "时间线", "原因", "收尾"], "chbg": ["navy", "white", "white", "white", "navy"]};
+const S=[{"ch": 0, "type": "big", "emo": "反转", "sfx": "impact", "chip": "2026-11-23 · 突发", "head": "黄仁勋又回英伟达了", "headEn": "Jensen Huang returns to NVIDIA", "text": "黄仁勋又回英伟达了，你敢信吗？", "big": ["【你敢信吗】"], "bk": [1], "why": "钩子第一拍：标题条先把事实立住，画面中间只放态度词，大字越少越有冲击力"}, {"ch": 0, "type": "big", "emo": "悬念", "sfx": "riser", "chip": "6 天前", "head": "董事会公开把门焊死", "headEn": "Board closed the door 6 days ago", "text": "6 天前，董事会还公开把门焊死，说【绝不考虑】让他回来。", "big": ["【绝不考虑】"], "bk": [2], "why": "反差第二拍：角标从“突发”换成“6 天前”，时间对比一眼可见；大字只给反差的那个词"}, {"ch": 0, "type": "counter", "emo": "爽点", "sfx": "hit", "sk": 1, "chip": "全票通过 · 即刻复职", "head": "美股盘前一度暴涨", "headEn": "NVDA pre-market surge", "text": "结果今天全票通过，美股盘前一度【暴涨 30%】。", "from": 0, "to": 30, "prefix": "+", "suffix": "%", "ck": 1, "sfk": 1, "source": "公开行情数据", "why": "钩子第三拍落在数字上：滚动计数把涨幅“演”出来，比静态大字更有冲击"}, {"ch": 1, "type": "factcheck", "emo": "惊讶", "sfx": "alert", "sk": 1, "head": "先纠正一个全网都在传的错", "headEn": "Fact check · official title", "text": "先纠正一个全网都在传的错，他恢复的并不是董事长，而是【总裁、CEO 和董事】。", "tag": "FACT CHECK", "wrong": "「恢复英伟达董事长」", "right": "总裁 · CEO · 董事", "rightSub": "并非董事长 · 独立董事长继续留任", "xk": 1, "rk": 2, "source": "NVIDIA 官方新闻稿", "why": "纠错建立权威：先把错误说法摆出来，说到“并不是”时划掉，说到“而是”时正确答案亮起"}, {"ch": 1, "type": "doc", "emo": "平稳", "sfx": "pop", "sk": 3, "head": "官方公告：独立董事长依然留任", "headEn": "NVIDIA official press release", "text": "官方公告写得很清楚，标题里没有董事长，最后一句写着，【独立董事长继续留任】，记住这个细节。", "org": "NVIDIA Newsroom · Nov 23, 2026", "docTitle": "NVIDIA Board Reinstates Jensen Huang as President, CEO and Board Director", "lines": ["NVIDIA today announced that, effective immediately, Jensen Huang has been reinstated as President and Chief Executive Officer and as a member of the Board.", "The Board of Directors voted unanimously following a series of discussions with Mr. Huang and the Company's stakeholders.", "“The Board believes Jensen is the right person to lead NVIDIA,” said the Chair of the Board.", "The independent Chair will remain as Board chair."], "hl": [[1, -1], [3, 3]], "docZoom": [3, 1.1, -3], "source": "NVIDIA 官方新闻稿", "why": "证据镜头：复刻原文，只高亮正在念的那一句，长镜头靠高亮推进；“记住这个细节”埋伏笔，第 11 镜回收"}, {"ch": 2, "type": "big", "emo": "悬念", "sfx": "riser", "hold": 0.6, "text": "我们先快速过一遍，这 11 天有多魔幻。", "big": ["11 天极限反转", "【有多魔幻】", "~PART 1 · THE 11-DAY REVERSAL"], "bk": [0, 1, 1], "why": "章节卡：白色主标题 + 金色副标题 + 英文小字；前面有转场和半秒停顿，给观众换气"}, {"ch": 2, "type": "linechart", "emo": "紧张", "sfx": "impact", "sk": 2, "chip": "11 月 20 日", "head": "英伟达股价 · 从高点几乎腰斩", "headEn": "NVDA daily close · Oct 1 – Nov 20", "text": "11 月 20 日单日暴跌 14%，比 10 月初的高点，【几乎腰斩】。", "data": [243, 238, 241, 232, 236, 228, 225, 230, 219, 214, 210, 204, 198, 190, 184, 170, 160, 150, 138, 126], "delta": "-48%", "dk": 2, "tilt": 1, "source": "Yahoo Finance 日线收盘价", "why": "最惨的数字给最重的处理：线先画出来，说到“腰斩”时卡片 3D 倾斜、大号跌幅砸下来；全片这种处理不超过 3 次"}, {"ch": 3, "type": "reveal", "emo": "悬念", "sfx": "pop", "sk": 2, "head": "为什么 6 天后全票服软", "headEn": "Three hard reasons", "text": "背后有三个硬核原因，第一，华尔街给了董事会一记【耳光】。", "items": [["市场耳光", "Leadership premium"], ["算力枢纽", "AI capital hub"], ["双轨契约", "New guardrails"]], "done": 0, "reveal": 0, "rvk": 2, "why": "悬念卡：先亮出 3 个问号定好结构，观众知道一共几个；讲到哪个揭开哪个"}, {"ch": 3, "type": "split", "emo": "反转", "sfx": "impact", "sk": 1, "head": "业绩翻倍，股价照样砸盘", "headEn": "Revenue +103% · single-day drop -14%", "text": "单季营收翻了一倍，股价照样一天跌掉【14%】。", "L": ["单季营收", "+103%"], "R": ["同一周股价", "-14%"], "mid": "VS", "source": "NVIDIA 财报 · Yahoo Finance", "why": "矛盾对比：两个互相矛盾的数字并排，VS 把“说不通”的地方摆到观众眼前，这就是原因一的论据"}, {"ch": 3, "type": "reveal", "emo": "悬念", "sfx": "pop", "sk": 1, "head": "为什么 6 天后全票服软", "headEn": "Three hard reasons", "text": "第三，最致命的外部红线，【松动了】。", "items": [["市场耳光", "Leadership premium"], ["算力枢纽", "AI capital hub"], ["双轨契约", "New guardrails"]], "done": 2, "reveal": 2, "rvk": 1, "why": "回到悬念卡当路标：前两个已揭晓变暗，第三个亮起，观众知道这是最后一个"}, {"ch": 3, "type": "quote", "emo": "爽点", "sfx": "ding", "sk": 2, "head": "双方签下新契约", "headEn": "New governance pact", "text": "还记得那个细节吗，油门交给黄仁勋，刹车，被牢牢【焊在车上】。", "tag": "伏笔回收", "quote": "油门交给黄仁勋<br>【刹车】焊在董事会手里", "by": "独立董事长留任 · 新设合规委员会", "why": "回收伏笔：第 5 镜让观众记住的那一行在这里兑现，观众会有“原来如此”的爽感"}, {"ch": 4, "type": "cta", "bg": "blue", "emo": "互动", "sfx": "ding", "sk": 2, "hold": 1.6, "text": "你觉得，这次回归能稳住英伟达吗？【评论区】聊聊。", "q": "这次回归<br>能稳住英伟达吗？", "btn": "评论区聊聊 →", "qk": 0, "btk": 2, "why": "结尾抛一个能站队的问题，评论区才有话说"}];
+const RENDER=/[?&]render/.test(location.search);
+if(RENDER)document.body.classList.add('render');
+
+const CH=CFG.chapters,CHBG=CFG.chbg||CH.map((_,i)=>['navy','tint','white','tint','warm','white','tint'][i%7]);
+const BGN={white:'白底 + 淡点阵',tint:'浅蓝底 + 淡点阵',warm:'浅暖黄底 + 淡点阵',blue:'整屏强调色底（反色）',navy:'深蓝底（反色）'};
+const TYPE={big:'大字卡',foot:'真实素材',stat:'数据',ui:'界面占位特写',host:'主持人出镜',split:'对比分屏',meme:'表情包',years:'时间轴',chart:'增长曲线',cta:'收尾引导',converge:'汇聚示意',boxes:'卡片墙',commits:'记录卡 + 时间线',push:'传输示意',store:'图标墙',type:'地址栏输入',fig:'界面特写（推近 + 红框）',three:'要点卡',recap:'总结卡',factcheck:'纠错卡（划掉 → 正确答案）',reveal:'悬念卡（问号 → 逐个揭晓）',counter:'滚动计数',linechart:'折线图（画线 + 大号涨跌）',doc:'原文高亮',quote:'引语卡'};
+const SFXN={riser:'上升音（铺悬念）',impact:'先静音，再一声重低音「咚」',whoosh:'「嗖」',ding:'「叮」',pop:'轻「啵」',boing:'卡通「嘣」',hit:'「嗖」+ 重击',alert:'两声短促提示音（警示）'};
+const COLORS=['#2f6bff','#22b07d','#ff7a45','#a259ff','#ffb020','#18202e','#00a3c4','#e5484d'];
+
+const $=id=>document.getElementById(id);
+const stage=$('stage'),sub=$('sub'),chap=$('chap');
+if(CFG.style==='dark')stage.classList.add('dark');
+const hl=t=>String(t).replace(/【(.+?)】/g,'<span class="kw">$1</span>');
+const plain=t=>String(t).replace(/[【】]/g,'');
+const weight=s=>{const p=plain(s);return (p.match(/[一-鿿]/g)||[]).length+(p.match(/[A-Za-z0-9.]+/g)||[]).length*1.6;};
+const chunks=t=>t.split(/(?<=[，。？！；…：])/).map(x=>x.trim()).filter(x=>weight(x)>0);
+const ph=(tag,t,img)=>`<div class="ph">${img?`<img src="${img}" alt="">`:''}<span class="ph-tag">${tag}</span><span class="ph-t">${t}</span></div>`;
+$('ttl').textContent=CFG.title||'';$('nt').textContent=CFG.note||'';document.title=CFG.title||document.title;
+$('cvh').innerHTML=hl(CFG.cover||CFG.title||'');$('cvp').textContent=CFG.coverSub||'';
+
+function chartSVG(s){
+  const lb=Object.assign({y:'',x0:'',x1:'',point:'',note:''},s.labels||{});let d='';
+  for(let j=0;j<=60;j++){const x=j/60,y=(Math.exp(5*x)-1)/(Math.exp(5)-1);d+=(j?'L':'M')+(60+x*880).toFixed(1)+' '+(400-y*360).toFixed(1);}
+  return `<svg viewBox="0 0 1000 440"><line x1="60" y1="400" x2="960" y2="400" stroke="#c9d3e6" stroke-width="3"/><line x1="60" y1="40" x2="60" y2="400" stroke="#c9d3e6" stroke-width="3"/><text x="74" y="62" font-size="22" fill="#6b7690" font-weight="700">${lb.y}</text><text x="60" y="434" font-size="24" fill="#6b7690" font-weight="700">${lb.x0}</text><text x="960" y="434" font-size="24" fill="#6b7690" font-weight="700" text-anchor="end">${lb.x1}</text><path class="curve" d="${d}" pathLength="1" fill="none" stroke="#2f6bff" stroke-width="8" stroke-linecap="round" stroke-dasharray="1"/><g class="bounce" data-k="${s.pk!=null?s.pk:2}"><circle cx="817" cy="223" r="15" fill="#2f6bff"/><circle cx="817" cy="223" r="30" fill="none" stroke="#2f6bff" stroke-width="3" opacity=".5"/><text x="785" y="196" font-size="42" font-weight="900" fill="#18202e" class="t1" text-anchor="end">${lb.point}</text><text x="785" y="236" font-size="22" fill="#6b7690" text-anchor="end">${lb.note}</text></g></svg>`;
+}
+const sideHTML=(o,cls,k)=>`<div class="side ${cls}" data-k="${k}">${Array.isArray(o)?`<span class="l">${o[0]}</span><span class="v${/^[-−]/.test(o[1])?' neg':''}">${hl(o[1])}</span>`:`<span class="l">${o.l}</span>${ph('素材',o.ph,o.img)}`}</div>`;
+
+function sceneHTML(s){
+  switch(s.type){
+    case 'big': return `<div class="big ${s.acc?'acc':''}">${s.big.map((l,j)=>{const sm=l[0]==='~';return `<div class="${sm?'sm':''}" data-k="${s.bk?s.bk[j]:j}">${hl(sm?l.slice(1):l)}</div>`;}).join('')}</div>`;
+    case 'foot': return `<div class="fill" data-k="0">${ph(s.tag||'素材',s.asset,s.img)}${s.cap?`<span class="cap">${s.cap}</span>`:''}</div>`;
+    case 'stat': return `<div class="stat"><div class="lab" data-k="0">${s.lab}</div><div class="num" data-k="1">${s.num}</div>${s.src?`<div class="src" data-k="1">${s.src}</div>`:''}</div>`;
+    case 'ui': return `<div class="ui" data-k="0"><div class="ph"><div class="bar"><i></i><i></i><i></i></div><span class="ph-tag">${s.tag||'录屏'}</span><span class="ph-t">${s.asset}</span><div class="zb">${s.zoom}</div></div></div>`;
+    case 'host': return `<div class="host"><div data-k="0">${ph('主持人位',CFG.host||'主持人形象<br>（可替换）',CFG.hostImg)}</div><div class="card" data-k="${s.ck||0}">${hl(s.card)}</div></div>`;
+    case 'split': return `<div class="split">${sideHTML(s.L,'l',0)}<div class="vs" data-k="0">${s.mid||'VS'}</div>${sideHTML(s.R,'r',1)}${s.src?`<div class="src abs" data-k="1">${s.src}</div>`:''}</div>`;
+    case 'meme': return `<div class="meme bounce" data-k="${s.mk||0}">${ph('表情包',s.asset,s.img)}</div>`;
+    case 'years': return `<div class="years">${s.years.map((y,j,a)=>`<div class="yr ${j===a.length-1?'now':''}" data-k="${j-1}">${ph('素材',(s.yearAssets&&s.yearAssets[j])||y)}<b>${y}</b></div>`).join('')}</div>`;
+    case 'chart': return `<div class="chart">${chartSVG(s)}</div>`;
+    case 'cta': return `<div class="cta"><div class="q" data-k="${s.qk!=null?s.qk:0}">${hl(s.q)}</div><div class="btn bounce" data-k="${s.btk!=null?s.btk:1}">${s.btn}</div></div>`;
+    case 'converge': return `<div class="cv"><div class="cvr">${(s.items||[]).slice(0,3).map((n,j)=>`<div class="app shadow" data-k="0"><i style="background:${COLORS[j]}"></i><b>${n}</b><span>${s.btnText||'下载'}</span></div>`).join('')}</div><div class="cvr">${[0,1,2].map(()=>`<div class="arr" data-k="${s.tk||3}">↓</div>`).join('')}</div><div class="pill bounce" data-k="${s.tk||3}">${s.target}</div></div>`;
+    case 'boxes': return `<div class="bx">${(s.items||[]).slice(0,8).map((n,j)=>`<div class="rc" data-k="${j<4?0:1}"><i></i>${n}</div>`).join('')}<div class="bxl" data-k="2">${hl(s.label||'')}</div></div>`;
+    case 'commits': return `<div class="cm"><div class="tl">${(s.history||[]).map(r=>`<div data-k="3"><b>${r[0]}</b>${r[1]}</div>`).join('')}</div><div class="cc shadow"><span class="tag bounce" data-k="4">${s.tag}</span>${(s.rows||[]).map((r,j)=>`<div class="cr" data-k="${j}"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div></div>`;
+    case 'push': return `<div class="ps"><div class="lap" data-k="0"><div class="scr">${s.screen||''}</div><div class="base"></div><span class="cap2">${s.from}</span></div><div class="trk"><div class="ln"></div><div class="lb2" data-k="1">${s.label}</div><div class="pk">${s.packet}</div></div><div class="cloud shadow" data-k="0"><b>${s.to}</b><em data-k="2">${s.ver||''}</em><div class="users" data-k="2"><i></i><i></i><i></i><span>${s.users||''}</span></div></div></div>`;
+    case 'store': return `<div class="st">${(s.items||[]).slice(0,8).map((a,j)=>`<div class="tile shadow" data-k="1"><i style="background:${COLORS[j%8]}"></i><b>${a}</b>${s.badge?`<span class="free bounce" data-k="2">${s.badge}</span>`:''}</div>`).join('')}</div>`;
+    case 'type': return `<div class="ty"><div class="ub shadow" data-k="0"><i></i><span class="url"></span><em></em></div><div class="enter bounce" data-k="${s.sk}">回车 ↵</div></div>`;
+    case 'fig': {const [W,H]=s.size||[800,500];
+      const ov=`<svg class="hzl" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s.zooms.map((z,j)=>`<rect class="hz" x="${z[1]}" y="${z[2]}" width="${z[3]}" height="${z[4]}" rx="8" fill="none" stroke="${s.warn?'#d97706':'#e5484d'}" stroke-width="4" vector-effect="non-scaling-stroke"${s.warn?' stroke-dasharray="10 7"':''} opacity="0"/>`).join('')}</svg>`;
+      const body=s.img?`<img src="${s.img}" alt="">`:(s.svg||(window.FIGS[s.fig]?window.FIGS[s.fig]():ph('界面',s.fig||'')));
+      return `<div class="figw" data-k="-1"><div class="figi" style="aspect-ratio:${W}/${H}">${body}${ov}</div></div>`;}
+    case 'three': return `<div class="th"><h4 data-k="0">${hl(s.title)}</h4><div class="thr">${s.items.map(r=>`<div class="shadow" data-k="1"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div></div>`;
+    case 'factcheck': return `<div class="fc">${s.tag?`<div class="fct" data-k="0">${s.tag}</div>`:''}<div class="fcw" data-k="0">${hl(s.wrong)}<i class="ln"></i><span class="x">✕</span></div><div class="fcr" data-k="${s.rk!=null?s.rk:2}">${hl(s.right)}${s.rightSub?`<small>${s.rightSub}</small>`:''}</div></div>`;
+    case 'reveal': {const n=s.items.length,done=s.done||0;
+      return `<div class="rv" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${s.items.map((it,j)=>{const st=j<done?'dim':(j===s.reveal?'tgt':'');const showLb=j<done;
+        return `<div class="rvc ${st}" data-k="0" data-j="${j}"><span class="n">${String(j+1).padStart(2,'0')}</span><span class="q">?</span>${j===s.reveal?'<i class="ring"></i>':''}${(j<done||j===s.reveal)?`<div class="lb"${showLb?'':' style="opacity:0"'}><b>${it[0]}</b>${it[1]?`<span>${it[1]}</span>`:''}</div>`:''}</div>`;}).join('')}</div>`;}
+    case 'counter': return `<div class="ctr">${s.lab?`<div class="lab" data-k="0">${s.lab}</div>`:''}<div class="box" data-k="0"><span class="num">${s.prefix||''}0</span>${s.suffix?`<span class="suf bounce" data-k="${s.sfk!=null?s.sfk:1}">${s.suffix}</span>`:''}</div>${s.note2?`<div class="sub2" data-k="${s.sfk!=null?s.sfk:1}">${s.note2}</div>`:''}</div>`;
+    case 'linechart': {const d=s.data||[1,2,3],mn=Math.min(...d),mx=Math.max(...d);
+      const pts=d.map((v,j)=>`${(j/(d.length-1)*1000).toFixed(1)},${(360-(v-mn)/((mx-mn)||1)*320).toFixed(1)}`).join(' ');
+      const down=d[d.length-1]<d[0];const col=s.color||(down?'#e5484d':'#22a06b');
+      return `<div class="lc" data-k="-1"><div class="tt">${s.title||''}</div><svg viewBox="0 0 1000 400" preserveAspectRatio="none"><polyline class="area" points="0,400 ${pts} 1000,400" fill="${col}" opacity="0"/><polyline class="curve" points="${pts}" pathLength="1" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="1" vector-effect="non-scaling-stroke"/></svg>${s.delta?`<div class="delta ${down?'':'up'} bounce" data-k="${s.dk!=null?s.dk:1}">${s.delta}</div>`:''}</div>`;}
+    case 'doc': return `<div class="doc" data-k="-1"><div class="org">${s.org||''}</div><div class="t">${s.docTitle||''}${(s.hl||[]).filter(x=>x[1]===-1).map(x=>`<i class="hlb" data-h="${x[0]}"></i>`).join('')}</div>${(s.lines||[]).map((l,j)=>`<p>${l}${(s.hl||[]).filter(x=>x[1]===j).map(x=>`<i class="hlb" data-h="${x[0]}"></i>`).join('')}</p>`).join('')}</div>`;
+    case 'quote': return `<div class="qt" data-k="0">${s.tag?`<span class="tg">${s.tag}</span>`:''}<div class="w">${hl(s.quote)}</div>${s.by?`<div class="by">${s.by}</div>`:''}</div>`;
+    case 'recap': return `<div class="rp">${s.items.map((r,j)=>`<div class="shadow" data-k="${j+1}"><b>${r[0]}</b><i>→</i><span>${r[1]}</span></div>`).join('')}</div>`;
+  }
+  return `<div class="big">${hl(s.text)}</div>`;
+}
+
+/* ---------- 时间表：逐句时长（有配音时按真实时长，没有时按每秒 4.3 字估） ---------- */
+let t=0.4,prevCh=-1;
+S.forEach((s,i)=>{
+  if(i>0&&s.ch!==prevCh){s.wipe=t;t+=0.7;s.vis=t-0.35;}else s.vis=t;
+  s.start=t;
+  s.d0=(s.sfx==='impact'&&s.sk==null)?0.3:0;
+  const parts=chunks(s.text);
+  let durs=parts.map(x=>Math.max(0.9,weight(x)/4.3+0.28));
+  if(s.dur){const tot=durs.reduce((a,b)=>a+b,0);durs=durs.map(d=>d*s.dur/tot);}
+  let c=t+s.d0;
+  s.voiceAt=c;
+  s.cs=parts.map((x,j)=>{const o={t:c,txt:x};c+=durs[j];return o;});
+  s.end=c+(s.hold!=null?s.hold:0.2);
+  t=s.end;prevCh=s.ch;
+});
+const TOTAL=t+0.6;
+const appearAt=(s,k)=>k<0?s.vis:(k<s.cs.length?s.cs[k].t:s.cs[s.cs.length-1].t+(k-s.cs.length+1)*0.35);
+
+/* ---------- 音效（预览用浏览器合成；成片由 render.py 换成音效文件） ---------- */
+let ac=null,master=null,noise=null,soundOn=true;
+function ensureAudio(){
+  try{
+    if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0.5;master.connect(ac.destination);
+      noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=Math.random()*2-1;}
+    if(ac.state==='suspended')ac.resume();
+  }catch(e){ac=null;}
+}
+function env(g,t0,peak,att,dec){g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+att);g.gain.exponentialRampToValueAtTime(0.0001,t0+att+dec);}
+function nz(t0,dur,type,f0,f1,peak,att){const s=ac.createBufferSource();s.buffer=noise;const f=ac.createBiquadFilter();f.type=type;f.Q.value=1.1;f.frequency.setValueAtTime(f0,t0);f.frequency.exponentialRampToValueAtTime(f1,t0+dur);const g=ac.createGain();env(g,t0,peak,att,dur-att);s.connect(f).connect(g).connect(master);s.start(t0);s.stop(t0+dur+0.05);}
+function tone(t0,dur,type,f0,f1,peak,att){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dur);const g=ac.createGain();env(g,t0,peak,att,dur-att);o.connect(g).connect(master);o.start(t0);o.stop(t0+dur+0.05);return o;}
+function sfx(name){
+  if(RENDER||!ac||!soundOn||!name)return;
+  const n=ac.currentTime+0.01;
+  if(name==='whoosh')nz(n,0.42,'bandpass',300,2600,0.5,0.15);
+  if(name==='impact'){tone(n,0.7,'sine',140,38,0.9,0.01);nz(n,0.18,'lowpass',900,200,0.4,0.005);}
+  if(name==='hit'){nz(n,0.3,'bandpass',300,2600,0.45,0.12);tone(n+0.2,0.7,'sine',140,38,0.9,0.01);nz(n+0.2,0.18,'lowpass',900,200,0.4,0.005);}
+  if(name==='ding'){tone(n,0.9,'sine',1318,1310,0.28,0.005);tone(n,0.7,'sine',1975,1970,0.12,0.005);}
+  if(name==='riser'){nz(n,1.4,'highpass',200,5000,0.3,1.3);tone(n,1.4,'sine',220,880,0.07,1.3);}
+  if(name==='pop')tone(n,0.1,'sine',900,250,0.4,0.005);
+  if(name==='alert'){tone(n,0.1,'square',880,880,0.12,0.005);tone(n+0.16,0.1,'square',880,880,0.12,0.005);}
+  if(name==='boing'){const o=tone(n,0.5,'sine',200,420,0.35,0.01);const l=ac.createOscillator();l.frequency.value=16;const lg=ac.createGain();lg.gain.value=60;l.connect(lg).connect(o.frequency);l.start(n);l.stop(n+0.55);}
+}
+const CUES=[];
+const cue=(name,at)=>{if(!name)return;CUES.push({t:+at.toFixed(3),name});tl.call(sfx,[name],at);};
+
+/* ---------- 画面与时间线 ---------- */
+chap.innerHTML=CH.map(c=>`<span>${c}</span>`).join('');
+const tl=gsap.timeline({paused:true,onUpdate:sync,onComplete:()=>{$('play').textContent='▶ 播放';}});
+S.forEach((s,i)=>{
+  const el=document.createElement('div');s.bg=s.bg||CHBG[s.ch];
+  el.className='scene bg-'+s.bg+(s.bg==='blue'||s.bg==='navy'?' dk':'');
+  if(s.head)el.classList.add('hashead');
+  el.innerHTML=(s.bgImg?`<img class="bgimg" src="${s.bgImg}" alt="">`:'')+(s.chip?`<span class="chip">${s.chip}</span>`:'')+(s.head?`<div class="head"><b>${hl(s.head)}</b>${s.headEn?`<small>${s.headEn}</small>`:''}</div>`:'')+`<div class="cam">${sceneHTML(s)}</div>`+(s.source?`<div class="source">来源：${s.source}</div>`:'');
+  stage.insertBefore(el,chap);s.el=el;
+  gsap.set(el,{autoAlpha:0});
+  if(s.wipe!=null){
+    const w=document.createElement('div');w.className='wipe';
+    w.innerHTML=`<div><small>第 ${s.ch+1} 部分</small>${CH[s.ch]}</div>`;stage.appendChild(w);
+    tl.fromTo(w,{xPercent:-101},{xPercent:0,duration:0.35,ease:'power3.in'},s.wipe).to(w,{xPercent:101,duration:0.35,ease:'power3.out'},s.wipe+0.35);
+    cue('whoosh',s.wipe);
+  }
+  tl.set(el,{autoAlpha:1},s.vis);
+  if(i>0)tl.set(S[i-1].el,{autoAlpha:0},s.vis);
+  const cam=el.querySelector('.cam');
+  const bgi=el.querySelector('.bgimg');if(bgi)tl.fromTo(bgi,{scale:1,xPercent:0},{scale:1.06,xPercent:-1.5,duration:s.end-s.vis+0.4,ease:'none'},s.vis);
+  if(s.type==='ui'){gsap.set(cam,{transformOrigin:'66% 67%'});const zt=appearAt(s,s.zk||1);tl.to(cam,{scale:1.75,xPercent:-16,yPercent:-17,duration:0.9,ease:'power3.inOut'},zt);tl.to(el.querySelectorAll('.ph-t,.ph-tag'),{autoAlpha:0,duration:0.3},zt);}
+  else if(s.type!=='fig')tl.fromTo(cam,{scale:1},{scale:1.04,duration:s.end-s.vis,ease:'none'},s.vis);
+  const cnt={};
+  el.querySelectorAll('[data-k]').forEach(x=>{
+    const k=+x.dataset.k;const off=(cnt[k]=(cnt[k]||0)+1)-1;
+    const at=Math.max(k<0?s.vis:s.start,appearAt(s,k)+off*0.1);
+    if(x.classList.contains('bounce'))tl.fromTo(x,{autoAlpha:0,scale:0.6,transformOrigin:'50% 50%'},{autoAlpha:1,scale:1,duration:0.5,ease:'back.out(2.2)'},at);
+    else tl.fromTo(x,{autoAlpha:0,yPercent:k<0?6:18},{autoAlpha:1,yPercent:0,duration:0.42,ease:'power2.out'},at);
+    x.querySelectorAll('.kw').forEach(kw=>tl.fromTo(kw,{scale:1},{scale:1.14,duration:0.16,yoyo:true,repeat:1,ease:'power1.inOut'},at+0.4));
+    if(s.popEach)cue('pop',at);
+  });
+  if(s.type==='fig'){
+    const fi=el.querySelector('.figi');gsap.set(fi,{transformOrigin:'0 0',scale:1,xPercent:0,yPercent:0});
+    const rects=el.querySelectorAll('.hz');const [W,H]=s.size||[800,500];
+    s.zooms.forEach((z,j)=>{
+      const at=appearAt(s,z[0]);
+      const fw=Math.min(88,38.75*W/H),fh=fw*H/W;
+      const sc=Math.max(1,Math.min(2.3,0.82*Math.min(88/(z[3]/W*fw),38.75/(z[4]/H*fh))));
+      const px=(z[1]+z[3]/2)/W,py=(z[2]+z[4]/2)/H;
+      tl.to(fi,{scale:sc,xPercent:(0.5-sc*px)*100,yPercent:(0.5-sc*py)*100,duration:0.9,ease:'power3.inOut'},at);
+      if(j>0)tl.to(rects[j-1],{opacity:0,duration:0.2},at);
+      tl.fromTo(rects[j],{opacity:0,attr:{'stroke-width':12}},{opacity:1,attr:{'stroke-width':4},duration:0.45,ease:'power2.out'},at+0.75);
+    });
+  }
+  if(s.type==='factcheck'){const xk=appearAt(s,s.xk!=null?s.xk:1);const w=el.querySelector('.fcw');
+    tl.fromTo(w.querySelector('.ln'),{scaleX:0},{scaleX:1,duration:0.35,ease:'power2.out'},xk);
+    tl.fromTo(w.querySelector('.x'),{autoAlpha:0,scale:0.4},{autoAlpha:1,scale:1,duration:0.4,ease:'back.out(3)'},xk+0.2);
+    tl.to(w,{opacity:0.55,duration:0.3},xk+0.3);}
+  if(s.type==='reveal'){const tgt=el.querySelector('.rvc.tgt');if(tgt){const rt=appearAt(s,s.rvk!=null?s.rvk:1);
+    tl.fromTo(tgt.querySelector('.lb'),{opacity:0},{opacity:1,duration:0.45,ease:'power2.out'},rt);
+    tl.fromTo(tgt,{scale:1},{scale:1.05,duration:0.25,yoyo:true,repeat:1,ease:'power1.inOut'},rt);
+    tl.fromTo(tgt.querySelector('.ring'),{opacity:0},{opacity:1,duration:0.35},rt);}}
+  if(s.type==='counter'){s.cnum=el.querySelector('.ctr .num');s.ct0=appearAt(s,s.ck||0)+0.15;s.ctd=s.countDur||1.6;}
+  if(s.type==='linechart'){const lc=el.querySelector('.lc');
+    tl.fromTo(lc.querySelector('.curve'),{strokeDashoffset:1},{strokeDashoffset:0,duration:s.drawDur||2,ease:'power1.inOut'},s.start);
+    tl.fromTo(lc.querySelector('.area'),{opacity:0},{opacity:0.12,duration:0.8},s.start+(s.drawDur||2)*0.6);
+    if(s.tilt){const tt=appearAt(s,s.dk!=null?s.dk:1);gsap.set(lc,{transformPerspective:1400});tl.to(lc,{rotationY:-9,rotationX:5,scale:0.96,duration:0.8,ease:'power2.out'},tt);}}
+  if(s.type==='doc'){el.querySelectorAll('.hlb').forEach(b=>{const at=appearAt(s,+b.dataset.h);tl.fromTo(b,{opacity:0,scaleX:0.6},{opacity:1,scaleX:1,duration:0.35,ease:'power2.out',transformOrigin:'0 50%'},at);});
+    const dz=s.docZoom;if(dz){const dd=el.querySelector('.doc');tl.to(dd,{scale:dz[1]||1.35,yPercent:dz[2]||0,duration:1,ease:'power2.inOut'},appearAt(s,dz[0]));}}
+  if(s.type==='chart')tl.fromTo(el.querySelector('.curve'),{strokeDashoffset:1},{strokeDashoffset:0,duration:2.4,ease:'power2.in'},s.start);
+  if(s.type==='type'){s.sp=el.querySelector('.url');s.sp.textContent='';s.ta=appearAt(s,s.sk-1)+0.2;s.td=s.url.length*0.07;}
+  if(s.type==='push')tl.fromTo(el.querySelector('.pk'),{left:'0%',autoAlpha:0},{left:'72%',autoAlpha:1,duration:1.1,ease:'power2.inOut'},appearAt(s,1));
+  if(s.sfx)cue(s.sfx,s.sk!=null?appearAt(s,s.sk)+(s.type==='fig'?0.75:0):s.start+s.d0);
+  if(s.sfx2)cue(s.sfx2,appearAt(s,s.sk2));
+});
+tl.set({},{},TOTAL);
+
+/* ---------- 面板、镜头条、同步 ---------- */
+const strip=$('strip'),info=$('info'),seek=$('seek'),timeEl=$('time');
+seek.max=TOTAL.toFixed(2);
+strip.innerHTML=S.map((s,i)=>`<button class="chip" type="button" data-i="${i}"><b>镜 ${String(i+1).padStart(2,'0')}</b>${TYPE[s.type]||s.type}<em>${s.emo||''}</em></button>`).join('');
+const chips=[...strip.children];
+const fmt=x=>{x=Math.max(0,x);return Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');};
+let cur=-1,curSub=null;
+function showInfo(i){
+  const s=S[i];
+  info.innerHTML=`<dt>镜号</dt><dd>${String(i+1).padStart(2,'0')} / ${S.length}</dd><dt>章节</dt><dd>${CH[s.ch]}</dd><dt>画面类型</dt><dd>${TYPE[s.type]||s.type}</dd><dt>情绪</dt><dd><span class="tag">${s.emo||'—'}</span></dd><dt>背景</dt><dd>${BGN[s.bg]}</dd><dt>音效</dt><dd>${s.sfx?SFXN[s.sfx]+(s.sfx2?' → '+SFXN[s.sfx2]:''):'无（留白）'}</dd><dt>素材</dt><dd>${s.note||s.asset||'—'}</dd><dt>配音稿</dt><dd>${plain(s.say||s.text)}</dd>${s.why?`<dt>导演理由</dt><dd>${s.why}</dd>`:''}`;
+  chips.forEach((c,j)=>c.classList.toggle('on',j===i));
+  [...chap.children].forEach((c,j)=>c.classList.toggle('on',j===s.ch));
+  if(!RENDER){const c=chips[i];strip.scrollTo({left:c.offsetLeft-strip.clientWidth/2+c.clientWidth/2});}
+}
+function sync(){
+  const now=tl.time();let i=0;
+  for(const q of S)if(q.cnum){const p=Math.min(1,Math.max(0,(now-q.ct0)/q.ctd)),e=1-Math.pow(1-p,3),v=(q.from||0)+(q.to-(q.from||0))*e;
+    const txt=(q.prefix||'')+(q.decimals?v.toFixed(q.decimals):Math.round(v).toLocaleString('en-US'));if(q.cnum.textContent!==txt)q.cnum.textContent=txt;}
+  for(const q of S)if(q.sp){const n=Math.round(Math.min(1,Math.max(0,(now-q.ta)/q.td))*q.url.length);if(q.sp.textContent.length!==n)q.sp.textContent=q.url.slice(0,n);}
+  for(let j=0;j<S.length;j++)if(now>=S[j].vis)i=j;
+  const s=S[i];let txt='';
+  if(now>=s.start)for(const c of s.cs)if(now>=c.t)txt=c.txt;
+  if(txt!==curSub){curSub=txt;sub.innerHTML=txt?hl(txt.replace(/[，。；！：]+$/,'')):'';}
+  if(i!==cur){cur=i;showInfo(i);}
+  if(!RENDER){seek.value=now.toFixed(2);timeEl.textContent=fmt(now)+' / '+fmt(TOTAL);}
+}
+
+/* ---------- 渲染接口（render.py / check.py 使用） ---------- */
+window.__TOTAL=TOTAL;
+window.__CUES=CUES;
+window.__SHOTS=S.map((s,i)=>({i:i+1,vis:s.vis,start:s.start,end:s.end,voiceAt:s.voiceAt,audio:s.audio||null}));
+window.__seek=x=>{tl.seek(x,true);sync();};
+
+/* ---------- 控制 ---------- */
+const playBtn=$('play'),cover=$('cover');
+function start(){ensureAudio();cover.style.display='none';if(tl.progress()>=1)tl.restart();else tl.play();playBtn.textContent='❚❚ 暂停';}
+function toggle(){if(tl.isActive()){tl.pause();playBtn.textContent='▶ 播放';}else start();}
+$('bigplay').addEventListener('click',start);
+playBtn.addEventListener('click',toggle);
+$('restart').addEventListener('click',()=>{ensureAudio();cover.style.display='none';tl.restart();playBtn.textContent='❚❚ 暂停';});
+seek.addEventListener('input',()=>{cover.style.display='none';tl.seek(+seek.value);sync();});
+$('snd').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent='音效：'+(soundOn?'开':'关');if(soundOn)ensureAudio();});
+$('fs').addEventListener('click',()=>{try{const p=document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}catch(e){}});
+strip.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;ensureAudio();cover.style.display='none';tl.seek(S[+b.dataset.i].vis);tl.play();playBtn.textContent='❚❚ 暂停';});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();toggle();}});
+tl.seek(0);sync();showInfo(0);
+}
+</script>
+</body>
+</html>
