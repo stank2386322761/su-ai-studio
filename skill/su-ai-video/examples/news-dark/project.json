@@ -1,0 +1,294 @@
+{
+ "config": {
+  "title": "技法演示：暗金新闻风（对标 FT 新闻片）",
+  "note": "内容取自对标片，只用来演示镜头语言和导演理由，不要直接发布。底图位置留空，正式做时给每镜配压暗的实拍（bgImg）。",
+  "cover": "黄仁勋又回英伟达了<br>【11 天极限反转】",
+  "coverSub": "技法演示 · 暗金新闻风",
+  "style": "dark",
+  "chapters": [
+   "钩子",
+   "纠错",
+   "时间线",
+   "原因",
+   "收尾"
+  ],
+  "chbg": [
+   "navy",
+   "white",
+   "white",
+   "white",
+   "navy"
+  ]
+ },
+ "shots": [
+  {
+   "ch": 0,
+   "type": "big",
+   "emo": "反转",
+   "sfx": "impact",
+   "chip": "2026-11-23 · 突发",
+   "head": "黄仁勋又回英伟达了",
+   "headEn": "Jensen Huang returns to NVIDIA",
+   "text": "黄仁勋又回英伟达了，你敢信吗？",
+   "big": [
+    "【你敢信吗】"
+   ],
+   "bk": [
+    1
+   ],
+   "why": "钩子第一拍：标题条先把事实立住，画面中间只放态度词，大字越少越有冲击力"
+  },
+  {
+   "ch": 0,
+   "type": "big",
+   "emo": "悬念",
+   "sfx": "riser",
+   "chip": "6 天前",
+   "head": "董事会公开把门焊死",
+   "headEn": "Board closed the door 6 days ago",
+   "text": "6 天前，董事会还公开把门焊死，说【绝不考虑】让他回来。",
+   "big": [
+    "【绝不考虑】"
+   ],
+   "bk": [
+    2
+   ],
+   "why": "反差第二拍：角标从“突发”换成“6 天前”，时间对比一眼可见；大字只给反差的那个词"
+  },
+  {
+   "ch": 0,
+   "type": "counter",
+   "emo": "爽点",
+   "sfx": "hit",
+   "sk": 1,
+   "chip": "全票通过 · 即刻复职",
+   "head": "美股盘前一度暴涨",
+   "headEn": "NVDA pre-market surge",
+   "text": "结果今天全票通过，美股盘前一度【暴涨 30%】。",
+   "from": 0,
+   "to": 30,
+   "prefix": "+",
+   "suffix": "%",
+   "ck": 1,
+   "sfk": 1,
+   "source": "公开行情数据",
+   "why": "钩子第三拍落在数字上：滚动计数把涨幅“演”出来，比静态大字更有冲击"
+  },
+  {
+   "ch": 1,
+   "type": "factcheck",
+   "emo": "惊讶",
+   "sfx": "alert",
+   "sk": 1,
+   "head": "先纠正一个全网都在传的错",
+   "headEn": "Fact check · official title",
+   "text": "先纠正一个全网都在传的错，他恢复的并不是董事长，而是【总裁、CEO 和董事】。",
+   "tag": "FACT CHECK",
+   "wrong": "「恢复英伟达董事长」",
+   "right": "总裁 · CEO · 董事",
+   "rightSub": "并非董事长 · 独立董事长继续留任",
+   "xk": 1,
+   "rk": 2,
+   "source": "NVIDIA 官方新闻稿",
+   "why": "纠错建立权威：先把错误说法摆出来，说到“并不是”时划掉，说到“而是”时正确答案亮起"
+  },
+  {
+   "ch": 1,
+   "type": "doc",
+   "emo": "平稳",
+   "sfx": "pop",
+   "sk": 3,
+   "head": "官方公告：独立董事长依然留任",
+   "headEn": "NVIDIA official press release",
+   "text": "官方公告写得很清楚，标题里没有董事长，最后一句写着，【独立董事长继续留任】，记住这个细节。",
+   "org": "NVIDIA Newsroom · Nov 23, 2026",
+   "docTitle": "NVIDIA Board Reinstates Jensen Huang as President, CEO and Board Director",
+   "lines": [
+    "NVIDIA today announced that, effective immediately, Jensen Huang has been reinstated as President and Chief Executive Officer and as a member of the Board.",
+    "The Board of Directors voted unanimously following a series of discussions with Mr. Huang and the Company's stakeholders.",
+    "“The Board believes Jensen is the right person to lead NVIDIA,” said the Chair of the Board.",
+    "The independent Chair will remain as Board chair."
+   ],
+   "hl": [
+    [
+     1,
+     -1
+    ],
+    [
+     3,
+     3
+    ]
+   ],
+   "docZoom": [
+    3,
+    1.1,
+    -3
+   ],
+   "source": "NVIDIA 官方新闻稿",
+   "why": "证据镜头：复刻原文，只高亮正在念的那一句，长镜头靠高亮推进；“记住这个细节”埋伏笔，第 11 镜回收"
+  },
+  {
+   "ch": 2,
+   "type": "big",
+   "emo": "悬念",
+   "sfx": "riser",
+   "hold": 0.6,
+   "text": "我们先快速过一遍，这 11 天有多魔幻。",
+   "big": [
+    "11 天极限反转",
+    "【有多魔幻】",
+    "~PART 1 · THE 11-DAY REVERSAL"
+   ],
+   "bk": [
+    0,
+    1,
+    1
+   ],
+   "why": "章节卡：白色主标题 + 金色副标题 + 英文小字；前面有转场和半秒停顿，给观众换气"
+  },
+  {
+   "ch": 2,
+   "type": "linechart",
+   "emo": "紧张",
+   "sfx": "impact",
+   "sk": 2,
+   "chip": "11 月 20 日",
+   "head": "英伟达股价 · 从高点几乎腰斩",
+   "headEn": "NVDA daily close · Oct 1 – Nov 20",
+   "text": "11 月 20 日单日暴跌 14%，比 10 月初的高点，【几乎腰斩】。",
+   "data": [
+    243,
+    238,
+    241,
+    232,
+    236,
+    228,
+    225,
+    230,
+    219,
+    214,
+    210,
+    204,
+    198,
+    190,
+    184,
+    170,
+    160,
+    150,
+    138,
+    126
+   ],
+   "delta": "-48%",
+   "dk": 2,
+   "tilt": 1,
+   "source": "Yahoo Finance 日线收盘价",
+   "why": "最惨的数字给最重的处理：线先画出来，说到“腰斩”时卡片 3D 倾斜、大号跌幅砸下来；全片这种处理不超过 3 次"
+  },
+  {
+   "ch": 3,
+   "type": "reveal",
+   "emo": "悬念",
+   "sfx": "pop",
+   "sk": 2,
+   "head": "为什么 6 天后全票服软",
+   "headEn": "Three hard reasons",
+   "text": "背后有三个硬核原因，第一，华尔街给了董事会一记【耳光】。",
+   "items": [
+    [
+     "市场耳光",
+     "Leadership premium"
+    ],
+    [
+     "算力枢纽",
+     "AI capital hub"
+    ],
+    [
+     "双轨契约",
+     "New guardrails"
+    ]
+   ],
+   "done": 0,
+   "reveal": 0,
+   "rvk": 2,
+   "why": "悬念卡：先亮出 3 个问号定好结构，观众知道一共几个；讲到哪个揭开哪个"
+  },
+  {
+   "ch": 3,
+   "type": "split",
+   "emo": "反转",
+   "sfx": "impact",
+   "sk": 1,
+   "head": "业绩翻倍，股价照样砸盘",
+   "headEn": "Revenue +103% · single-day drop -14%",
+   "text": "单季营收翻了一倍，股价照样一天跌掉【14%】。",
+   "L": [
+    "单季营收",
+    "+103%"
+   ],
+   "R": [
+    "同一周股价",
+    "-14%"
+   ],
+   "mid": "VS",
+   "source": "NVIDIA 财报 · Yahoo Finance",
+   "why": "矛盾对比：两个互相矛盾的数字并排，VS 把“说不通”的地方摆到观众眼前，这就是原因一的论据"
+  },
+  {
+   "ch": 3,
+   "type": "reveal",
+   "emo": "悬念",
+   "sfx": "pop",
+   "sk": 1,
+   "head": "为什么 6 天后全票服软",
+   "headEn": "Three hard reasons",
+   "text": "第三，最致命的外部红线，【松动了】。",
+   "items": [
+    [
+     "市场耳光",
+     "Leadership premium"
+    ],
+    [
+     "算力枢纽",
+     "AI capital hub"
+    ],
+    [
+     "双轨契约",
+     "New guardrails"
+    ]
+   ],
+   "done": 2,
+   "reveal": 2,
+   "rvk": 1,
+   "why": "回到悬念卡当路标：前两个已揭晓变暗，第三个亮起，观众知道这是最后一个"
+  },
+  {
+   "ch": 3,
+   "type": "quote",
+   "emo": "爽点",
+   "sfx": "ding",
+   "sk": 2,
+   "head": "双方签下新契约",
+   "headEn": "New governance pact",
+   "text": "还记得那个细节吗，油门交给黄仁勋，刹车，被牢牢【焊在车上】。",
+   "tag": "伏笔回收",
+   "quote": "油门交给黄仁勋<br>【刹车】焊在董事会手里",
+   "by": "独立董事长留任 · 新设合规委员会",
+   "why": "回收伏笔：第 5 镜让观众记住的那一行在这里兑现，观众会有“原来如此”的爽感"
+  },
+  {
+   "ch": 4,
+   "type": "cta",
+   "bg": "blue",
+   "emo": "互动",
+   "sfx": "ding",
+   "sk": 2,
+   "hold": 1.6,
+   "text": "你觉得，这次回归能稳住英伟达吗？【评论区】聊聊。",
+   "q": "这次回归<br>能稳住英伟达吗？",
+   "btn": "评论区聊聊 →",
+   "qk": 0,
+   "btk": 2,
+   "why": "结尾抛一个能站队的问题，评论区才有话说"
+  }
+ ]
+}
