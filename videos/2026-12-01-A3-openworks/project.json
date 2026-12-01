@@ -1,0 +1,508 @@
+{
+  "config": {
+    "title": "连 OpenAI 都在抢这块生意：帮小公司落地 AI",
+    "note": "预览（停顿 ②）· 热点故事 · 暗金新闻 · 18 镜定稿 · 未配音、未出成片。强调色走风格包琥珀金，未改 skill。",
+    "cover": "连 OpenAI 都在抢这块生意<br>帮小公司【落地 AI】",
+    "coverSub": "苏同学玩AI · 预览 · 横屏 16:9",
+    "style": "dark",
+    "chapters": [
+      "钩子",
+      "它到底做什么",
+      "一个案例",
+      "谁能参加",
+      "落地才是生意",
+      "引导"
+    ],
+    "chbg": [
+      "navy",
+      "navy",
+      "navy",
+      "navy",
+      "navy",
+      "blue"
+    ]
+  },
+  "shots": [
+    {
+      "ch": 0,
+      "type": "big",
+      "emo": "悬念",
+      "sfx": "riser",
+      "bg": "navy",
+      "chip": "美国试点",
+      "head": "OpenAI 出钱帮小店用 AI",
+      "headEn": "OpenWorks pilot",
+      "text": "Open AI 开始【花钱】，请专家去帮小饭馆，小商店用 AI。",
+      "say": "Open AI 开始花钱，请专家去帮小饭馆、小商店用 AI。",
+      "big": [
+        "【花钱请专家】",
+        "~帮小饭馆、小商店用 AI"
+      ],
+      "bk": [
+        0,
+        1
+      ],
+      "bgImg": "assets/bg_workshop.jpg",
+      "source": "OpenAI OpenWorks 官网",
+      "note": "底图：官网 openworks-workshop-hero.jpg 裁成 16:9，只保留电脑、玻璃杯、桌面和一只手，不含可辨认的面部。官网配图，不是某场活动当天现场。",
+      "why": "钩子第一拍立事实：官网工作场景铺底，切镜就打出判断大字「花钱请专家」，让观众先知道这件事已经发生；开头不用整页官方文件。"
+    },
+    {
+      "ch": 0,
+      "type": "factcheck",
+      "emo": "反转",
+      "sfx": "impact",
+      "sk": 1,
+      "bg": "navy",
+      "chip": "这一次",
+      "head": "不是卖软件",
+      "headEn": "Not another subscription",
+      "text": "这一次【不是卖软件】，是【派人上门】。",
+      "say": "这一次不是卖软件，是派人上门。",
+      "tag": "这一次",
+      "wrong": "再卖一个软件账号",
+      "right": "派人上门",
+      "rightSub": "跟店主一起做（更倾向当面）",
+      "xk": 0,
+      "rk": 1,
+      "bgImg": "assets/bg_workshop.jpg",
+      "source": "OpenAI OpenWorks 官网；帮助中心",
+      "note": "「上门」对应帮助中心 prefer work in person，不是保证每次都上门。帮助中心本次未能打开，不配该页截图。",
+      "why": "钩子第二拍给反差：同一张工作底图继续演变；说到「不是」划掉「再卖一个软件账号」，说到「派人上门」亮出正确判断。一屏一个判断，不上整页文件。"
+    },
+    {
+      "ch": 0,
+      "type": "counter",
+      "emo": "惊讶",
+      "sfx": "ding",
+      "sk": 1,
+      "bg": "navy",
+      "chip": "合作伙伴津贴",
+      "head": "每位专家每月津贴最多",
+      "headEn": "A monthly stipend of up to $8,000",
+      "text": "每位专家，每月津贴最多【八千美元】。",
+      "say": "每位专家，每月津贴最多八千美元。",
+      "lab": "每位专家每月津贴最多",
+      "from": 0,
+      "to": 8000,
+      "prefix": "$",
+      "decimals": 0,
+      "ck": 1,
+      "countDur": 1.6,
+      "sfk": 1,
+      "note2": "官方称 · 不是给小店的补贴",
+      "bgImg": "assets/bg_workshop.jpg",
+      "source": "OpenAI OpenWorks 官网",
+      "hold": 0.6,
+      "note": "数字来自产品页 A monthly stipend of up to $8,000，给 OpenWorks Partners（专家），怎么算、发多久官网未写，只用「最多」。",
+      "why": "钩子第三拍落在已核数字上：滚动计数把「最多八千美元」演出来，下方注明是专家津贴不是店铺补贴；三拍在约 16 秒内完成，之后换章。"
+    },
+    {
+      "ch": 1,
+      "type": "reveal",
+      "emo": "走心",
+      "bg": "navy",
+      "chip": "三层",
+      "head": "它到底做什么",
+      "headEn": "What OpenWorks actually does",
+      "text": "他们出钱请人【上门帮】，不只是再发一个软件账号。",
+      "say": "他们出钱请人上门帮，不只是再发一个软件账号。",
+      "items": [
+        [
+          "上门一起做",
+          "Work alongside owners"
+        ],
+        [
+          "老板自选项目",
+          "Projects they choose"
+        ],
+        [
+          "把技能留下",
+          "Skills that stay"
+        ]
+      ],
+      "done": 0,
+      "reveal": 0,
+      "rvk": 0,
+      "bgImg": "assets/bg_workshop.jpg",
+      "source": "OpenAI OpenWorks 官网",
+      "why": "新章先给结构：三格路标一次亮出，本镜揭开第一层「上门一起做」，回收钩子里的「不是再发一个软件账号」；动作卡在「上门帮」。"
+    },
+    {
+      "ch": 1,
+      "type": "doc",
+      "emo": "平稳",
+      "sfx": "pop",
+      "sk": 1,
+      "bg": "navy",
+      "chip": "产品页口径",
+      "head": "每个月花好几天，还要办工作坊",
+      "headEn": "Days each month · a monthly workshop",
+      "text": "每个月花【好几天】，跟店主一起干，还要办一场【工作坊】。",
+      "say": "每个月花好几天，跟店主一起干，还要办一场工作坊。",
+      "org": "OpenAI OpenWorks 官网 · What you'll contribute",
+      "docTitle": "What you'll contribute",
+      "lines": [
+        "Dedicate days each month to work directly with local businesses.",
+        "Host a monthly workshop in your community.",
+        "Help owners and employees build practical AI skills."
+      ],
+      "hl": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "source": "OpenAI OpenWorks 官网",
+      "note": "只引用产品页 days each month 与 monthly workshop，不上帮助中心「四个整天」。",
+      "why": "第一层展开：到引用原句时才上文件卡，高亮「days each month」和「monthly workshop」，与口播「花好几天」「办一场工作坊」对齐，不合成「每月四天」。"
+    },
+    {
+      "ch": 1,
+      "type": "reveal",
+      "emo": "走心",
+      "bg": "navy",
+      "chip": "三层 · 2/3",
+      "head": "它到底做什么",
+      "headEn": "What OpenWorks actually does",
+      "text": "项目由【老板自己选】，用的是店里已经在用的工具。",
+      "say": "项目由老板自己选，用的是店里已经在用的工具。",
+      "items": [
+        [
+          "上门一起做",
+          "Work alongside owners"
+        ],
+        [
+          "老板自选项目",
+          "Projects they choose"
+        ],
+        [
+          "把技能留下",
+          "Skills that stay"
+        ]
+      ],
+      "done": 1,
+      "reveal": 1,
+      "rvk": 0,
+      "bgImg": "assets/bg_equipment.jpg",
+      "source": "OpenAI OpenWorks 官网",
+      "note": "底图是官网另一则案例的设备特写，只作「店里已有工具」氛围，未标成礼品店。",
+      "why": "回到同一组三格路标揭开第二层「老板自选项目」；底图换成动手做的设备特写，对应「用店里已经在用的工具」。"
+    },
+    {
+      "ch": 1,
+      "type": "doc",
+      "emo": "平稳",
+      "sfx": "pop",
+      "sk": 1,
+      "bg": "navy",
+      "chip": "项目例子",
+      "head": "老板自选的项目，可能是这些",
+      "headEn": "You might help a business…",
+      "text": "比如【找新客户】、做广告，或者做出一个团队，能【自己接着用】的工具。",
+      "say": "比如找新客户、做广告，或者做出一个团队能自己接着用的工具。",
+      "bgImg": "assets/bg_equipment.jpg",
+      "source": "OpenAI OpenWorks 官网",
+      "why": "第二层举例：改成官网原段文件卡，避免与 04/06/08 的三格路标连着太像；按口播依次高亮 reach new customers、launch an ad campaign、build a tool their team can keep using on its own。",
+      "org": "OpenAI OpenWorks 官网原文",
+      "docTitle": "We fund and equip OpenWorks Partners",
+      "lines": [
+        "We fund and equip OpenWorks Partners to work alongside small business owners on projects they choose.",
+        "You might help a business reach new customers,",
+        "launch an ad campaign,",
+        "or build a tool their team can keep using on its own."
+      ],
+      "hl": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "note": "原文逐句来自 openai.com/openworks，未改写。高亮与口播三例对齐：reach new customers、launch an ad campaign、build a tool their team can keep using on its own。"
+    },
+    {
+      "ch": 1,
+      "type": "reveal",
+      "emo": "走心",
+      "bg": "navy",
+      "chip": "三层 · 3/3",
+      "head": "它到底做什么",
+      "headEn": "What OpenWorks actually does",
+      "text": "他们还强调，要把【技能留下】，让团队以后能自己用。",
+      "say": "他们还强调，要把技能留下，让团队以后能自己用。",
+      "items": [
+        [
+          "上门一起做",
+          "Work alongside owners"
+        ],
+        [
+          "老板自选项目",
+          "Projects they choose"
+        ],
+        [
+          "把技能留下",
+          "Skills that stay"
+        ]
+      ],
+      "done": 2,
+      "reveal": 2,
+      "rvk": 1,
+      "bgImg": "assets/bg_workshop.jpg",
+      "source": "OpenAI OpenWorks 官网",
+      "why": "回到路标揭开第三层「把技能留下」，卡在「技能留下」这个词；前两层变暗，观众知道这是最后一层。"
+    },
+    {
+      "ch": 1,
+      "type": "split",
+      "emo": "平稳",
+      "sfx": "whoosh",
+      "sk": 2,
+      "bg": "navy",
+      "chip": "工具是配上的",
+      "head": "三个月商务版，不是这件事的核心",
+      "headEn": "3 months of ChatGPT Business at no cost",
+      "text": "商家还能拿到三个月免费的，Chat GPT 商务版，工具是【配上的】，核心是【有人一起做】。",
+      "say": "商家还能拿到三个月免费的 Chat GPT 商务版，工具是配上的，核心是有人一起做。",
+      "L": [
+        "三个月商务版",
+        "工具是配上的"
+      ],
+      "R": [
+        "核心",
+        "有人一起做"
+      ],
+      "mid": "配上",
+      "bgImg": "assets/bg_workshop.jpg",
+      "source": "OpenAI OpenWorks 官网",
+      "hold": 0.6,
+      "why": "收束「做什么」并回收钩子：左边承认三个月商务版，右边把核心打在「有人一起做」上，避免被听成只是领会员。"
+    },
+    {
+      "ch": 2,
+      "type": "big",
+      "emo": "爽点",
+      "sfx": "hit",
+      "sk": 2,
+      "bg": "navy",
+      "chip": "官网案例 · 北达科他",
+      "head": "一家礼品店的库存看板",
+      "headEn": "A gift shop in Fargo, North Dakota",
+      "text": "北达科他一家礼品店，合作伙伴带着店主，用 Chat GPT，做了【库存看板】。",
+      "say": "北达科他一家礼品店，合作伙伴带着店主，用 Chat GPT 做了库存看板。",
+      "big": [
+        "北达科他 · 礼品店",
+        "【库存看板】"
+      ],
+      "bk": [
+        0,
+        3
+      ],
+      "acc": 1,
+      "bgImg": "assets/bg_shop.jpg",
+      "source": "OpenAI OpenWorks 官网案例",
+      "note": "底图为官网案例配图 tiny-things-story-photo.jpg，只裁取画面上方的绿植和灯带，不含可辨认的面部。未做人脸讲解，未写出店名或人名，也未标成事件当天现场。",
+      "why": "案例开场用官网礼品店配图铺底，大字只打地点和「库存看板」这一个结果，判断先于人物细节。"
+    },
+    {
+      "ch": 2,
+      "type": "stat",
+      "emo": "平稳",
+      "bg": "navy",
+      "chip": "店主估计",
+      "head": "请人开发大概得多少",
+      "headEn": "Official case · owner estimate, not an audited cost",
+      "text": "【店主估计】，请人开发大概得【五万美元】。",
+      "say": "店主估计，请人开发大概得五万美元。",
+      "lab": "店主估计，请人开发大概得",
+      "num": "$50,000",
+      "src": "官网案例转述 · 不是审计过的造价",
+      "bgImg": "assets/bg_shop.jpg",
+      "source": "OpenAI OpenWorks 官网案例",
+      "hold": 0.6,
+      "why": "数字板把已核口径「五万美元」砸出来，标签和来源都写清是店主估计，避免被看成我们核实过的造价。"
+    },
+    {
+      "ch": 3,
+      "type": "doc",
+      "emo": "平稳",
+      "sfx": "pop",
+      "sk": 0,
+      "bg": "navy",
+      "chip": "谁能参加",
+      "head": "试点只面向美国独立小企业",
+      "headEn": "Independently owned U.S. small businesses",
+      "text": "试点只面向【美国】，独立经营的小企业，比如餐馆、零售，服务公司和制造厂。",
+      "say": "试点只面向美国独立经营的小企业，比如餐馆、零售、服务公司和制造厂。",
+      "org": "OpenAI OpenWorks 官网 · Who can apply",
+      "docTitle": "Who can apply",
+      "lines": [
+        "The pilot is open to independently owned U.S. small businesses, including restaurants, retailers, service firms, and manufacturers.",
+        "Software and SaaS companies, venture-backed businesses, and private equity-owned businesses are not eligible."
+      ],
+      "hl": [
+        [
+          0,
+          0
+        ]
+      ],
+      "source": "OpenAI OpenWorks 官网",
+      "why": "资格章先引用官网原句，高亮「independently owned U.S. small businesses」和四类例子；同一张文件卡下一镜继续演变。"
+    },
+    {
+      "ch": 3,
+      "type": "doc",
+      "emo": "紧张",
+      "sfx": "alert",
+      "sk": 2,
+      "bg": "navy",
+      "chip": "不能申请",
+      "head": "这些公司不在商家资格里",
+      "headEn": "Software, SaaS, venture-backed, PE-owned",
+      "text": "软件公司、做软件订阅的公司，还有风投支持的、私募控股的，【不能申请】。",
+      "say": "软件公司、做软件订阅的公司，还有风投支持的、私募控股的，不能申请。",
+      "org": "OpenAI OpenWorks 官网 · Who can apply",
+      "docTitle": "Who can apply",
+      "lines": [
+        "The pilot is open to independently owned U.S. small businesses, including restaurants, retailers, service firms, and manufacturers.",
+        "Software and SaaS companies, venture-backed businesses, and private equity-owned businesses are not eligible."
+      ],
+      "hl": [
+        [
+          2,
+          1
+        ]
+      ],
+      "source": "OpenAI OpenWorks 官网",
+      "note": "这是商家申请资格。软件和 AI 咨询机构可以申请当合作伙伴，本镜不展开。口播把 SaaS 说成「做软件订阅的公司」。",
+      "why": "同一张资格文件继续演变：说到「不能申请」时高亮排除项原文，颜色和音效转成警示，不另起一套版式。"
+    },
+    {
+      "ch": 3,
+      "type": "split",
+      "emo": "反转",
+      "sfx": "impact",
+      "sk": 2,
+      "bg": "navy",
+      "chip": "按现在的规则",
+      "head": "国内报不上这个名额",
+      "headEn": "U.S. pilot · not yet outside the U.S.",
+      "text": "所以国内的店和团队，按现在的规则，【报不上】这个名额。",
+      "say": "所以国内的店和团队，按现在的规则，报不上这个名额。",
+      "L": [
+        "美国独立小企业",
+        "可以申请"
+      ],
+      "R": [
+        "国内的店和团队",
+        "报不上这个名额"
+      ],
+      "mid": "所以",
+      "bgImg": "assets/bg_equipment.jpg",
+      "source": "OpenAI OpenWorks 官网；帮助中心",
+      "hold": 0.6,
+      "note": "商家须为美国独立小企业；帮助中心写本轮尚未支持美国以外担任合作伙伴。本次未能打开帮助中心页面，不配该页截图。",
+      "why": "把「谁能参加」收成左右对照：左边是已核的美国资格，右边红色落下「报不上」；这是规则结果，不是情绪煽动。"
+    },
+    {
+      "ch": 4,
+      "type": "big",
+      "emo": "走心",
+      "bg": "navy",
+      "chip": "先停一下",
+      "head": "真正挨得上的是什么",
+      "headEn": "Not the slot itself",
+      "text": "可真正挨得上的，【不是】这个名额本身。",
+      "say": "可真正挨得上的，不是这个名额本身。",
+      "big": [
+        "真正挨得上的",
+        "不是这个【名额】"
+      ],
+      "bk": [
+        0,
+        1
+      ],
+      "bgImg": "assets/bg_equipment.jpg",
+      "source": "本片判断，不是官网原文",
+      "why": "判断章先做减法：大字只打「不是这个名额」，把上一镜的报名结果按下，给下一镜的正句留位置；不把判断写成官方结论。"
+    },
+    {
+      "ch": 4,
+      "type": "big",
+      "emo": "走心",
+      "bg": "navy",
+      "chip": "我们的判断",
+      "head": "连 OpenAI 都看清的一件事",
+      "headEn": "Our read, not an official claim",
+      "text": "我觉得，是连 Open AI，都看清的，一件事：小公司缺的不是工具，是【缺人】把工具落到自己的活上。",
+      "say": "我觉得，是连 Open AI 都看清的一件事：小公司缺的不是工具，是缺人把工具落到自己的活上。",
+      "big": [
+        "缺的不是工具",
+        "是【缺人落地】"
+      ],
+      "bk": [
+        4,
+        5
+      ],
+      "acc": 1,
+      "bgImg": "assets/bg_equipment.jpg",
+      "source": "本片判断，不是官网原文",
+      "hold": 0.6,
+      "why": "全片判断收束并回收钩子：角标写明「我们的判断」，口播带「我觉得」；大字对打「不是工具 / 是缺人落地」，卡在「缺人」。这不是官网写给中国市场的结论。"
+    },
+    {
+      "ch": 5,
+      "type": "split",
+      "emo": "互动",
+      "sfx": "ding",
+      "sk": 4,
+      "bg": "navy",
+      "chip": "我们能帮你做",
+      "head": "名额报不上，落地还能做",
+      "headEn": "The U.S. slot is closed · the work is not",
+      "text": "Open AI，免费给美国小店，做的这件事，国内报不上，但【我们能帮你做】。",
+      "say": "Open AI 免费给美国小店做的这件事，国内报不上，但我们能帮你做。",
+      "L": [
+        "国内",
+        "报不上这个名额"
+      ],
+      "R": [
+        "我们",
+        "能帮你做"
+      ],
+      "mid": "但是",
+      "bgImg": "assets/bg_workshop.jpg",
+      "source": "引导语，不是官方承诺",
+      "why": "引导先把规则结果和我们能做的事并排：左边回收「报不上」，右边落到「我们能帮你做」，为评论区行动做铺垫。不是官方事实。"
+    },
+    {
+      "ch": 5,
+      "type": "cta",
+      "emo": "互动",
+      "sfx": "ding",
+      "sk": 3,
+      "bg": "blue",
+      "head": "评论区扣「工作流」",
+      "headEn": "Comment the keyword",
+      "text": "想让我帮你看看，你的流程能不能，用 AI 跑起来，评论区扣【工作流】。",
+      "say": "想让我帮你看看，你的流程能不能用 AI 跑起来，评论区扣「工作流」。",
+      "q": "你的流程能不能用 AI 跑起来？",
+      "btn": "评论区扣「工作流」",
+      "qk": 2,
+      "btk": 3,
+      "hold": 1.6,
+      "why": "结尾只给一个能执行的动作：按钮原文必须是「评论区扣「工作流」」，和口播一致；问题对准「你的流程」，不另开新话题。"
+    }
+  ]
+}
